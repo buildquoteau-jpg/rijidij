@@ -6,7 +6,7 @@ import PageTile from '@/components/PageTile'
 import EditSidebar from '@/components/EditSidebar'
 import config from '@/config'
 import theme from '@/theme'
-import { supabase } from '@/lib/supabase'
+import { getPageContent, savePageContent, uploadPhotoFile, type HomePageContent } from '@/lib/api'
 
 // 📋 TEMPLATE — tile order stays the same for every customer
 // 🔧 Toggle pages on/off in config.ts
@@ -50,54 +50,64 @@ export default function Home() {
   const lngStr = toDegreesMinutes(config.location.lng, false)
 
   useEffect(() => {
-    loadHero()
-  }, [])
-
-  const loadHero = async () => {
-    const { data } = await supabase
-      .from('page_content')
-      .select('content')
-      .eq('page', 'home')
-      .maybeSingle()
-    if (data?.content?.heroUrl) setHeroUrl(data.content.heroUrl)
-    if (data?.content?.heroCaption) {
-      setHeroCaption(data.content.heroCaption)
-      setEditCaption(data.content.heroCaption)
+    let active = true
+    getPageContent<HomePageContent>('home').then((content) => {
+      if (!active || !content) return
+      if (content.heroUrl) setHeroUrl(content.heroUrl)
+      if (content.heroCaption) {
+        setHeroCaption(content.heroCaption)
+        setEditCaption(content.heroCaption)
+      }
+      if (content.heroPosX !== undefined) setPosX(content.heroPosX)
+      if (content.heroPosY !== undefined) setPosY(content.heroPosY)
+    })
+    return () => {
+      active = false
     }
-    if (data?.content?.heroPosX !== undefined) setPosX(data.content.heroPosX)
-    if (data?.content?.heroPosY !== undefined) setPosY(data.content.heroPosY)
-  }
+  }, [])
 
   const uploadHero = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     setUploading(true)
-    const fileName = `hero-${Date.now()}.${file.name.split('.').pop()}`
-    const { error: uploadError } = await supabase.storage
-      .from('photos')
-      .upload(fileName, file, { upsert: true })
-    if (uploadError) { setUploading(false); return }
-    const { data: urlData } = supabase.storage
-      .from('photos')
-      .getPublicUrl(fileName)
-    const url = urlData.publicUrl
-    await supabase
-      .from('page_content')
-      .upsert({ page: 'home', content: { heroUrl: url, heroCaption: editCaption, heroPosX: posX, heroPosY: posY }, updated_at: new Date().toISOString() })
-    setHeroUrl(url)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    const uploaded = await uploadPhotoFile({
+      file,
+      page: 'home',
+      caption: editCaption || 'Hero photo',
+      category: 'hero',
+      is_private: false,
+    })
+    if (!uploaded) {
+      setUploading(false)
+      return
+    }
+    const ok = await savePageContent<HomePageContent>('home', {
+      heroUrl: uploaded.url,
+      heroCaption: editCaption,
+      heroPosX: posX,
+      heroPosY: posY,
+    })
+    if (ok) {
+      setHeroUrl(uploaded.url)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    }
     setUploading(false)
   }
 
   const saveAll = async () => {
     setSaving(true)
-    await supabase
-      .from('page_content')
-      .upsert({ page: 'home', content: { heroUrl, heroCaption: editCaption, heroPosX: posX, heroPosY: posY }, updated_at: new Date().toISOString() })
-    setHeroCaption(editCaption)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    const ok = await savePageContent<HomePageContent>('home', {
+      heroUrl,
+      heroCaption: editCaption,
+      heroPosX: posX,
+      heroPosY: posY,
+    })
+    if (ok) {
+      setHeroCaption(editCaption)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    }
     setSaving(false)
   }
 

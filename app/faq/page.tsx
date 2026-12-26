@@ -10,15 +10,15 @@ const faqs = [
     questions: [
       {
         q: 'Who owns my website?',
-        a: 'You do. From day one. All accounts — Gmail, GitHub, Vercel, Supabase and your domain name — are created in your name, on your phone, with your phone number. Southwest Story builds the site for you but hands everything over completely. We have no ongoing access unless you invite us.',
+        a: 'You do. From day one. All accounts — Gmail, GitHub, Cloudflare (hosting, database, photo storage and domain) — are created in your name, on your phone, with your phone number. Southwest Story builds the site for you but hands everything over completely. We have no ongoing access unless you invite us.',
       },
       {
         q: 'Who owns my domain name?',
-        a: 'You do. Your domain is registered in your name through your own account at a domain registrar (usually Namecheap or Cloudflare). You pay the annual renewal fee (~$15/year) directly to them. Southwest Story is not involved.',
+        a: 'You do. Your domain is registered in your name through your own account at a domain registrar (usually Cloudflare Registrar or Namecheap). You pay the annual renewal fee (~$15/year) directly to them. Southwest Story is not involved.',
       },
       {
         q: 'What happens if Southwest Story closes down?',
-        a: 'Nothing changes for you. Your website lives on your own Vercel account, your data is in your own Supabase account, and your domain is yours. The site will keep running indefinitely without any involvement from us.',
+        a: 'Nothing changes for you. Your website, database, photo storage and domain all live in your own Cloudflare account. The site will keep running indefinitely without any involvement from us.',
       },
       {
         q: 'Can I give access to a family member or another engineer?',
@@ -31,7 +31,7 @@ const faqs = [
     questions: [
       {
         q: 'What are the ongoing costs?',
-        a: 'Just your domain name renewal — approximately $15 AUD per year. Hosting (Vercel), your database (Supabase) and your code storage (GitHub) are all free on their hobby plans. There are no monthly fees to Southwest Story.',
+        a: 'Just your domain name renewal — approximately $15 AUD per year. Hosting (Cloudflare Workers), your database (Cloudflare D1), photo storage (Cloudflare R2 — 10 GB free) and code storage (GitHub) all run on their free tiers. There are no monthly fees to Southwest Story.',
       },
       {
         q: 'What does the $500 build fee include?',
@@ -56,7 +56,7 @@ const faqs = [
       },
       {
         q: 'Is my data secure?',
-        a: 'Yes. Your data is stored in your own Supabase database with Row Level Security enabled. This means only authenticated users (people with your password) can write to your database. Public content is readable but nothing can be changed without your login.',
+        a: 'Yes. Your data is stored in your own Cloudflare D1 database and photos in your own Cloudflare R2 bucket, accessed only through your site server. Only signed-in owners can write data or view private photos and pages.',
       },
       {
         q: 'Can Southwest Story see my private data?',

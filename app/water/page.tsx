@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { apiGet, apiPost } from '@/lib/api'
 
 interface BoreReading {
   id?: string
@@ -37,25 +37,26 @@ export default function WaterPage() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    loadReadings()
-  }, [])
-
   const loadReadings = async () => {
-    const { data } = await supabase
-      .from('bore_readings')
-      .select('*')
-      .order('year', { ascending: false })
+    const data = await apiGet<BoreReading[]>('/api/bore-readings')
     if (data && data.length > 0) setReadings(data)
   }
+
+  useEffect(() => {
+    let active = true
+    apiGet<BoreReading[]>('/api/bore-readings').then((data) => {
+      if (active && data && data.length > 0) setReadings(data)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const saveReading = async () => {
     if (!newReading.depth) return
     setSaving(true)
-    const { error } = await supabase
-      .from('bore_readings')
-      .insert([newReading])
-    if (!error) {
+    const res = await apiPost('/api/bore-readings', newReading)
+    if (res.ok) {
       await loadReadings()
       setNewReading({ month: 'Jan', year: new Date().getFullYear(), depth: '', note: '' })
       setSaved(true)

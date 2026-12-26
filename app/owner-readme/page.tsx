@@ -12,19 +12,17 @@ const ownerNotes = {
     repoUrl: 'https://github.com/username/repo-name',
     username: 'github-username',
   },
-  vercel: {
-    dashboardUrl: 'https://vercel.com/username/project-name',
-    projectName: 'project-name',
-  },
-  supabase: {
-    dashboardUrl: 'https://supabase.com/dashboard/project/project-id',
-    projectName: 'project-name',
+  cloudflare: {
+    dashboardUrl: 'https://dash.cloudflare.com',
+    workerName: 'rijidij',
+    d1Database: 'rijidij-db',
+    r2Bucket: 'rijidij-photos',
   },
   domain: {
-    registrar: 'Namecheap',
+    registrar: 'Cloudflare Registrar',
     domainName: 'propertydomain.com.au',
-    loginUrl: 'https://namecheap.com',
-    username: 'namecheap-username',
+    loginUrl: 'https://dash.cloudflare.com',
+    username: 'propertyname@gmail.com',
     hint: 'Password hint goes here',
     renewsOn: 'Month Year',
   },
@@ -66,14 +64,11 @@ export default function OwnerReadmePage() {
             <Field label="Repo" value={ownerNotes.github.repoUrl} isLink />
           </Section>
 
-          <Section title="Vercel (Hosting)" emoji="▲">
-            <Field label="Project" value={ownerNotes.vercel.projectName} />
-            <Field label="Dashboard" value={ownerNotes.vercel.dashboardUrl} isLink />
-          </Section>
-
-          <Section title="Supabase (Database)" emoji="🗄️">
-            <Field label="Project" value={ownerNotes.supabase.projectName} />
-            <Field label="Dashboard" value={ownerNotes.supabase.dashboardUrl} isLink />
+          <Section title="Cloudflare (Hosting, Database & Photos)" emoji="☁️">
+            <Field label="Dashboard" value={ownerNotes.cloudflare.dashboardUrl} isLink />
+            <Field label="Worker" value={ownerNotes.cloudflare.workerName} />
+            <Field label="D1 Database" value={ownerNotes.cloudflare.d1Database} />
+            <Field label="R2 Photo Bucket" value={ownerNotes.cloudflare.r2Bucket} />
           </Section>
 
           <Section title="Domain Name" emoji="🌐">

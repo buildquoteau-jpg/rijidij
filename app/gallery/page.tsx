@@ -4,18 +4,8 @@ import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
 import Loading from '@/components/Loading'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { listPhotos, uploadPhotoFile, type PhotoRecord as Photo } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-
-interface Photo {
-  id?: string
-  url: string
-  caption: string
-  photo_date: string
-  category: string
-  page: string
-  is_private: boolean
-}
 
 export default function GalleryPage() {
   const { isOwner } = useAuth()
@@ -31,44 +21,29 @@ export default function GalleryPage() {
     is_private: false,
   })
 
-  useEffect(() => {
-    loadPhotos()
-  }, [])
-
   const loadPhotos = async () => {
     setLoading(true)
-    const query = supabase
-      .from('photos')
-      .select('*')
-      .eq('page', 'gallery')
-      .order('photo_date', { ascending: false })
-    const { data } = await query
-    if (data) setPhotos(data)
+    const data = await listPhotos('gallery')
+    setPhotos(data)
     setLoading(false)
   }
+
+  useEffect(() => {
+    loadPhotos()
+  }, [isOwner])
 
   const uploadPhoto = async (file: File) => {
     setUploading(true)
     try {
-      const ext = file.name.split('.').pop()
-      const filename = `gallery/${Date.now()}.${ext}`
-      const { error: uploadError } = await supabase.storage
-        .from('photos')
-        .upload(filename, file)
-      if (uploadError) throw uploadError
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('photos')
-        .getPublicUrl(filename)
-
-      await supabase.from('photos').insert([{
-        url: publicUrl,
+      const uploaded = await uploadPhotoFile({
+        file,
+        page: 'gallery',
         caption: newPhoto.caption || file.name,
         photo_date: newPhoto.photo_date || new Date().toISOString().split('T')[0],
         category: newPhoto.category,
-        page: 'gallery',
         is_private: newPhoto.is_private,
-      }])
+      })
+      if (!uploaded) throw new Error('Photo upload failed')
 
       await loadPhotos()
       setNewPhoto({ caption: '', photo_date: '', category: 'property', is_private: false })

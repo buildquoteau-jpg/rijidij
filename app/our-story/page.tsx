@@ -4,7 +4,7 @@ import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
 import Loading from '@/components/Loading'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { apiGet, apiPost } from '@/lib/api'
 
 interface TimelineEvent {
   id?: string
@@ -59,27 +59,30 @@ export default function TheLandPage() {
     significant: false,
   })
 
-  useEffect(() => {
-    loadEvents()
-  }, [])
-
   const loadEvents = async () => {
     setLoading(true)
-    const { data } = await supabase
-      .from('timeline_events')
-      .select('*')
-      .order('year', { ascending: true })
+    const data = await apiGet<TimelineEvent[]>('/api/timeline-events')
     if (data) setEvents(data)
     setLoading(false)
   }
 
+  useEffect(() => {
+    let active = true
+    apiGet<TimelineEvent[]>('/api/timeline-events').then((data) => {
+      if (!active) return
+      if (data) setEvents(data)
+      setLoading(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const saveEvent = async () => {
     if (!newEvent.description) return
     setSaving(true)
-    const { error } = await supabase
-      .from('timeline_events')
-      .insert([newEvent])
-    if (!error) {
+    const res = await apiPost('/api/timeline-events', newEvent)
+    if (res.ok) {
       await loadEvents()
       setNewEvent({
         chapter: 'current',

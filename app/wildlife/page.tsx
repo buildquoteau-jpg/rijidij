@@ -4,7 +4,7 @@ import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
 import Loading from '@/components/Loading'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { apiGet, apiPost } from '@/lib/api'
 
 interface Sighting {
   id?: string
@@ -47,27 +47,30 @@ export default function WildlifePage() {
     threatened: false,
   })
 
-  useEffect(() => {
-    loadSightings()
-  }, [])
-
   const loadSightings = async () => {
     setLoading(true)
-    const { data } = await supabase
-      .from('sightings')
-      .select('*')
-      .order('date', { ascending: false })
+    const data = await apiGet<Sighting[]>('/api/sightings')
     if (data) setSightings(data)
     setLoading(false)
   }
 
+  useEffect(() => {
+    let active = true
+    apiGet<Sighting[]>('/api/sightings').then((data) => {
+      if (!active) return
+      if (data) setSightings(data)
+      setLoading(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const saveSighting = async () => {
     if (!newSighting.species) return
     setSaving(true)
-    const { error } = await supabase
-      .from('sightings')
-      .insert([newSighting])
-    if (!error) {
+    const res = await apiPost('/api/sightings', newSighting)
+    if (res.ok) {
       await loadSightings()
       setNewSighting({
         date: new Date().toISOString().split('T')[0],
