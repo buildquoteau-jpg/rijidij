@@ -23,7 +23,7 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       DB: bindings.d1({
         // 🔧 Replace id with the UUID returned by: npx cf d1 create --name <property>-db
-        id: "11111111-1111-4111-8111-111111111111",
+        id: "65c510ab-0731-4be7-8153-197a3f6e304c",
         name: "rijidij-db",
       }),
       PHOTOS: bindings.r2({
