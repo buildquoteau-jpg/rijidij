@@ -18,6 +18,7 @@ const navLinks = [
   { key: 'maps',        href: '/maps',         label: 'Maps' },
   { key: 'calendar',    href: '/calendar',     label: 'Calendar' },
   { key: 'theArea',     href: '/the-area',     label: 'The Area' },
+  { key: 'vault',       href: '/vault',        label: 'Owner Vault' },
   { key: 'ownerReadme', href: '/owner-readme', label: 'Owner Notes' },
 ]
 

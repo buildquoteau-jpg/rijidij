@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
+import PageAgentPanel from '@/components/PageAgentPanel'
 import Loading from '@/components/Loading'
 import config from '@/config'
 import { apiGet, apiPost } from '@/lib/api'
@@ -12,6 +13,7 @@ interface TimelineEvent {
   year: number | null
   description: string
   significant: boolean
+  photo_url?: string | null
 }
 
 // 🔧 REPLACE with the real chapters for this property
@@ -110,6 +112,8 @@ export default function TheLandPage() {
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-12">
 
+        <PageAgentPanel domain="our-story" onDataLearned={() => void loadEvents()} />
+
         {/* Stewardship statement */}
         <div className="bg-white rounded-2xl shadow-sm border border-light p-8">
           <p className="text-dark opacity-70 leading-relaxed italic text-lg whitespace-pre-line">
@@ -149,7 +153,7 @@ export default function TheLandPage() {
                       <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-light" />
                       <div className="space-y-6">
                         {chapterEvents.map((event, i) => (
-                          <div key={i} className="relative flex gap-5">
+                          <div key={event.id || i} className="relative flex gap-5">
                             <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold z-10 ${
                               event.significant
                                 ? 'bg-primary text-white'
@@ -157,13 +161,20 @@ export default function TheLandPage() {
                             }`}>
                               {event.year ? String(event.year).slice(-2) : '—'}
                             </div>
-                            <div className="pt-1.5">
+                            <div className="pt-1.5 flex-1">
                               <span className={`text-xs ${event.significant ? 'text-secondary font-semibold uppercase tracking-wide' : 'text-dark opacity-40'}`}>
                                 {event.year || 'Before records'}
                               </span>
                               <p className={`text-sm mt-0.5 ${event.significant ? 'text-dark font-medium' : 'text-dark opacity-60'}`}>
                                 {event.description}
                               </p>
+                              {event.photo_url && (
+                                <img
+                                  src={event.photo_url}
+                                  alt={event.description}
+                                  className="mt-3 rounded-xl border border-light max-h-64 object-cover"
+                                />
+                              )}
                             </div>
                           </div>
                         ))}

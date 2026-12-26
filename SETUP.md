@@ -46,6 +46,9 @@ npx @vinext/cloudflare deploy --dry-run
 # Set SESSION_SECRET on the Worker (generate with: openssl rand -hex 32)
 npx wrangler secret put SESSION_SECRET --name <property>
 
+# Optional: Set GEMINI_API_KEY to enable Specialist Farm Agents & Vision OCR on quotes/manuals
+npx wrangler secret put GEMINI_API_KEY --name <property>
+
 # Deploy
 npm run deploy:vinext
 ```

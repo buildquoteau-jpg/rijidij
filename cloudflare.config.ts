@@ -29,7 +29,15 @@ export default defineConfig({
       PHOTOS: bindings.r2({
         name: "rijidij-photos",
       }),
+      // Tier 1 AI: Cloudflare Workers AI (free tier voice transcription & fast org/routing)
+      AI: bindings.ai(),
+      // Optional: Cloudflare AI Gateway base URL for Gemini (e.g. https://gateway.ai.cloudflare.com/v1/<acct>/<gw>/google-ai-studio)
+      AI_GATEWAY_URL: bindings.text(""),
+      // Optional: Gemini model override (defaults to gemini-2.5-flash)
+      GEMINI_MODEL: bindings.text("gemini-2.5-flash"),
       SESSION_SECRET: bindings.secret(),
+      // Tier 2 AI: Gemini API key for specialist farm agents & deep vision OCR on quotes/manuals
+      GEMINI_API_KEY: bindings.secret(),
     },
   }),
 });

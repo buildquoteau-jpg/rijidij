@@ -4,6 +4,7 @@ import './globals.css'
 import config from '@/config'
 import theme from '@/theme'
 import { AuthProvider } from '@/lib/auth'
+import QuickVaultCapture from '@/components/QuickVaultCapture'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -18,6 +19,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: config.propertyName,
   description: config.tagline,
+  manifest: '/manifest.webmanifest',
   robots: config.noIndex ? 'noindex, nofollow' : 'index, follow',
 }
 
@@ -39,6 +41,7 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <AuthProvider>
           {children}
+          <QuickVaultCapture />
         </AuthProvider>
       </body>
     </html>

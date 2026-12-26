@@ -20,6 +20,7 @@ const tileOrder = [
   { key: 'maps',        href: '/maps' },
   { key: 'calendar',    href: '/calendar' },
   { key: 'theArea',     href: '/the-area' },
+  { key: 'vault',       href: '/vault' },
   { key: 'ownerReadme', href: '/owner-readme' },
 ]
 

@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
+import PageAgentPanel from '@/components/PageAgentPanel'
 import config from '@/config'
 import { apiGet, apiPost, listPhotos, uploadPhotoFile, type PhotoRecord as Photo } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -123,6 +124,8 @@ export default function OrchardPage() {
       </div>
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-10">
+
+        <PageAgentPanel domain="orchard" onDataLearned={() => { void loadPhotos(); void loadRecords() }} />
 
         {/* Tree list */}
         <div className="bg-white rounded-2xl shadow-sm border border-light p-6">
