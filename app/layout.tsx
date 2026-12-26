@@ -5,6 +5,7 @@ import config from '@/config'
 import theme from '@/theme'
 import { AuthProvider } from '@/lib/auth'
 import QuickVaultCapture from '@/components/QuickVaultCapture'
+import WalkthroughWizard from '@/components/WalkthroughWizard'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -42,6 +43,7 @@ export default function RootLayout({
         <AuthProvider>
           {children}
           <QuickVaultCapture />
+          <WalkthroughWizard />
         </AuthProvider>
       </body>
     </html>

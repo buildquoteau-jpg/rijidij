@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import config from '@/config'
 import theme from '@/theme'
+import { openWalkthroughWizard } from '@/components/WalkthroughWizard'
 
 // 📋 TEMPLATE — nav structure stays the same for every customer
 // 🔧 Property name font comes from theme.ts
@@ -38,17 +39,31 @@ export default function Nav() {
           style={{ fontFamily: theme.headingFont }}>
           {config.propertyName}
         </Link>
-        <button
-          onClick={() => setOpen(!open)}
-          className="p-2 rounded hover:bg-white/10 transition"
-          aria-label="Menu"
-        >
-          {open ? (
-            <span className="text-2xl font-light">✕</span>
-          ) : (
-            <span className="text-2xl">☰</span>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              openWalkthroughWizard()
+            }}
+            className="text-xs px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 transition flex items-center gap-1.5"
+            aria-label="Open site walkthrough guide"
+          >
+            <span>🧭</span>
+            <span className="hidden sm:inline">Guide</span>
+          </button>
+          <button
+            onClick={() => setOpen(!open)}
+            className="p-2 rounded hover:bg-white/10 transition"
+            aria-label="Menu"
+          >
+            {open ? (
+              <span className="text-2xl font-light">✕</span>
+            ) : (
+              <span className="text-2xl">☰</span>
+            )}
+          </button>
+        </div>
       </nav>
       {!isHome && (
         <div className="bg-white border-b border-light px-6 py-3 flex items-center gap-2">
