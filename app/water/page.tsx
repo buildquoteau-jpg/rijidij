@@ -2,8 +2,10 @@
 import { useState, useEffect } from 'react'
 import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
+import PageAgentPanel from '@/components/PageAgentPanel'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { apiGet, apiPost } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
 
 interface BoreReading {
   id?: string
@@ -11,6 +13,23 @@ interface BoreReading {
   month: string
   depth: string
   note?: string
+}
+
+interface WaterEquipment {
+  id: string
+  name: string
+  brand_model?: string | null
+  purchased_from?: string | null
+  notes?: string | null
+}
+
+interface WaterContact {
+  id: string
+  name: string
+  business?: string | null
+  role?: string | null
+  phone?: string | null
+  notes?: string | null
 }
 
 const defaultReadings: BoreReading[] = [
@@ -32,30 +51,59 @@ const waterConfig = {
 const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
 export default function WaterPage() {
+  const { isOwner } = useAuth()
   const [readings, setReadings] = useState<BoreReading[]>(defaultReadings)
+  const [equipment, setEquipment] = useState<WaterEquipment[]>([])
+  const [contacts, setContacts] = useState<WaterContact[]>([])
   const [newReading, setNewReading] = useState({ month: 'Jan', year: new Date().getFullYear(), depth: '', note: '' })
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    loadReadings()
-  }, [])
-
   const loadReadings = async () => {
-    const { data } = await supabase
-      .from('bore_readings')
-      .select('*')
-      .order('year', { ascending: false })
+    const data = await apiGet<BoreReading[]>('/api/bore-readings')
     if (data && data.length > 0) setReadings(data)
   }
+
+  const loadOwnerWaterDetails = async () => {
+    const [eq, ct] = await Promise.all([
+      apiGet<WaterEquipment[]>('/api/equipment?domain=water'),
+      apiGet<WaterContact[]>('/api/contacts?domain=water'),
+    ])
+    if (eq) setEquipment(eq)
+    if (ct) setContacts(ct)
+  }
+
+  useEffect(() => {
+    let active = true
+    apiGet<BoreReading[]>('/api/bore-readings').then((data) => {
+      if (active && data && data.length > 0) setReadings(data)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isOwner) return
+    let active = true
+    Promise.all([
+      apiGet<WaterEquipment[]>('/api/equipment?domain=water'),
+      apiGet<WaterContact[]>('/api/contacts?domain=water'),
+    ]).then(([eq, ct]) => {
+      if (!active) return
+      if (eq) setEquipment(eq)
+      if (ct) setContacts(ct)
+    })
+    return () => {
+      active = false
+    }
+  }, [isOwner])
 
   const saveReading = async () => {
     if (!newReading.depth) return
     setSaving(true)
-    const { error } = await supabase
-      .from('bore_readings')
-      .insert([newReading])
-    if (!error) {
+    const res = await apiPost('/api/bore-readings', newReading)
+    if (res.ok) {
       await loadReadings()
       setNewReading({ month: 'Jan', year: new Date().getFullYear(), depth: '', note: '' })
       setSaved(true)
@@ -76,12 +124,21 @@ export default function WaterPage() {
       <div className="bg-primary text-white px-6 py-10">
         <div className="max-w-3xl mx-auto">
           <div className="text-4xl mb-3">💧</div>
-          <h1 className="text-3xl font-bold">Water</h1>
-          <p className="mt-2 opacity-75">Bore levels, tank and water management</p>
+          <h1 className="text-3xl font-bold">Water, Bore &amp; Reticulation</h1>
+          <p className="mt-2 opacity-75">Bore levels, pumps, tanks, reticulation and local contacts</p>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-10">
+        {/* Page-Embedded Bore & Reticulation Specialist (visible to signed-in owner) */}
+        <PageAgentPanel
+          domain="water"
+          defaultOpen
+          onDataLearned={() => {
+            void loadOwnerWaterDetails()
+            void loadReadings()
+          }}
+        />
 
         {waterConfig.hasBore && latestReading && (
           <div className="bg-white rounded-2xl shadow-sm border border-light p-6">
@@ -101,6 +158,27 @@ export default function WaterPage() {
                 ⚠️ {latestReading.note}
               </p>
             )}
+          </div>
+        )}
+
+        {/* Saved Pumps, Tanks & Retic Equipment (owner-only from D1) */}
+        {isOwner && equipment.length > 0 && (
+          <div className="bg-white rounded-2xl shadow-sm border border-light p-6">
+            <h2 className="text-lg font-semibold text-dark mb-4">⚙️ Pumps, Tanks &amp; Reticulation Gear</h2>
+            <div className="divide-y divide-light">
+              {equipment.map((eq) => (
+                <div key={eq.id} className="py-3">
+                  <p className="font-medium text-dark">
+                    {eq.name}
+                    {eq.brand_model && <span className="text-primary font-normal"> — {eq.brand_model}</span>}
+                  </p>
+                  {eq.purchased_from && (
+                    <p className="text-xs text-secondary mt-0.5">Bought from: {eq.purchased_from}</p>
+                  )}
+                  {eq.notes && <p className="text-sm text-dark opacity-60 mt-1">{eq.notes}</p>}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -155,8 +233,32 @@ export default function WaterPage() {
         {waterConfig.hasBore && (
           <div className="bg-white rounded-2xl shadow-sm border border-light p-6">
             <h2 className="text-lg font-semibold text-dark mb-3">Who to Call</h2>
-            <p className="font-medium text-dark">{waterConfig.boreContactName}</p>
-            <p className="text-sm text-dark opacity-60 mt-1">{waterConfig.boreContactNote}</p>
+            {isOwner && contacts.length > 0 ? (
+              <div className="divide-y divide-light">
+                {contacts.map((c) => (
+                  <div key={c.id} className="py-3 flex items-start justify-between gap-4">
+                    <div>
+                      <p className="font-medium text-dark">
+                        {c.name}
+                        {c.business && <span className="opacity-60 font-normal"> · {c.business}</span>}
+                      </p>
+                      {c.role && <p className="text-xs text-secondary">{c.role}</p>}
+                      {c.notes && <p className="text-sm text-dark opacity-60 mt-1">{c.notes}</p>}
+                    </div>
+                    {c.phone && (
+                      <a href={`tel:${c.phone}`} className="text-sm text-primary font-medium underline whitespace-nowrap">
+                        📞 {c.phone}
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                <p className="font-medium text-dark">{waterConfig.boreContactName}</p>
+                <p className="text-sm text-dark opacity-60 mt-1">{waterConfig.boreContactNote}</p>
+              </>
+            )}
           </div>
         )}
 

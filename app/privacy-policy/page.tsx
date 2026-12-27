@@ -31,10 +31,11 @@ export default function PrivacyPolicyPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-4">
           <h2 className="text-lg font-semibold text-dark">What We Collect</h2>
           <p className="text-sm text-dark opacity-60 leading-relaxed">
-            This website does not collect personal information from visitors. No cookies are set,
-            no tracking scripts are used, and no analytics are collected. The only data stored
-            is property-related content entered by the owner (bore readings, photos, notes etc)
-            which is stored in a private database belonging to the owner.
+            This website does not collect personal information from visitors. No tracking cookies
+            are set, no tracking scripts are used, and no third-party analytics are collected.
+            Only a strictly necessary session cookie is set when the property owner signs in to edit
+            the site. The only data stored is property-related content entered by the owner (bore
+            readings, photos, notes etc) which is stored in a private database belonging to the owner.
           </p>
         </div>
 
@@ -49,16 +50,17 @@ export default function PrivacyPolicyPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-4">
           <h2 className="text-lg font-semibold text-dark">Data Storage</h2>
           <p className="text-sm text-dark opacity-60 leading-relaxed">
-            Property data is stored in a Supabase database owned and controlled by the property
-            owner. Photos are stored in Supabase storage. No data is shared with third parties
-            without the explicit consent of the owner.
+            Property data is stored in a Cloudflare D1 database owned and controlled by the property
+            owner. Photos are stored in Cloudflare R2 storage, with private photos restricted to the
+            signed-in owner. No data is shared with third parties without the explicit consent of the owner.
           </p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-4">
           <h2 className="text-lg font-semibold text-dark">Owner Authentication</h2>
           <p className="text-sm text-dark opacity-60 leading-relaxed">
-            The owner login uses Supabase Authentication. Login credentials are stored securely
+            The owner login uses salted PBKDF2 password hashing stored in the owner&apos;s Cloudflare D1
+            database and signed HttpOnly session cookies. Passwords are never stored in plain text
             and are never visible to Southwest Story or any third party after handover.
           </p>
         </div>

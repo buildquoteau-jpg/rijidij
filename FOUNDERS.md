@@ -45,25 +45,25 @@ The whole process should take you about 10 hours per customer.
 - [ ] Gather stories for Our Family and The Land pages
 - [ ] Note down tree list for Orchard page
 - [ ] Ask for existing bore records, orchard records, old photos
-- [ ] Together on their phone: create Gmail, GitHub, Vercel, Supabase accounts
+- [ ] Together on their phone: create Gmail, GitHub, and Cloudflare accounts
 - [ ] Write all passwords somewhere safe (you will add to Owner Notes page later)
 - [ ] Take or receive photos for the banner and gallery
 
 ### Build (9 hours)
 - [ ] Fork this repo → rename to property name eg. hillside-farm
-- [ ] Update theme.ts — 3 hex colour codes from the property surroundings
+- [ ] Update theme.ts & app/globals.css — 3 hex colour codes from the property surroundings
 - [ ] Update config.ts — property name, tagline, lat/long, email, page visibility
-- [ ] Run supabase/schema.sql in their fresh Supabase project
-- [ ] Create photos storage bucket in Supabase
-- [ ] Add .env.local with their Supabase credentials
+- [ ] Update cloudflare.config.ts with their Worker, D1 database, and R2 bucket names
+- [ ] Create D1 database and R2 bucket in their Cloudflare account and run `migrations/0001_init.sql`
+- [ ] Run `npm run create-owner` to set their initial login in D1
+- [ ] Set `SESSION_SECRET` and deploy to their Cloudflare Workers account
+- [ ] Connect their domain in Cloudflare
 - [ ] Populate bore readings from their records
 - [ ] Populate orchard tree list and any harvest records
 - [ ] Add property history timeline to The Land page
-- [ ] Upload banner photo and initial gallery photos
+- [ ] Upload banner photo, initial gallery photos, and private maps
 - [ ] Fill in Owner Notes page with ALL credentials
-- [ ] Deploy to their Vercel account
-- [ ] Point their domain at Vercel
-- [ ] Test everything — login, edit sidebar, photo upload
+- [ ] Test everything — login, edit sidebar, photo upload, password change
 
 ### Handover (part of the build time)
 - [ ] Show owner the lock icon and how to log in

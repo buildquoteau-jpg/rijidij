@@ -2,9 +2,10 @@
 import { useState, useEffect } from 'react'
 import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
+import PageAgentPanel from '@/components/PageAgentPanel'
 import Loading from '@/components/Loading'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { apiGet, apiPost } from '@/lib/api'
 
 interface TimelineEvent {
   id?: string
@@ -12,6 +13,7 @@ interface TimelineEvent {
   year: number | null
   description: string
   significant: boolean
+  photo_url?: string | null
 }
 
 // 🔧 REPLACE with the real chapters for this property
@@ -59,27 +61,30 @@ export default function TheLandPage() {
     significant: false,
   })
 
-  useEffect(() => {
-    loadEvents()
-  }, [])
-
   const loadEvents = async () => {
     setLoading(true)
-    const { data } = await supabase
-      .from('timeline_events')
-      .select('*')
-      .order('year', { ascending: true })
+    const data = await apiGet<TimelineEvent[]>('/api/timeline-events')
     if (data) setEvents(data)
     setLoading(false)
   }
 
+  useEffect(() => {
+    let active = true
+    apiGet<TimelineEvent[]>('/api/timeline-events').then((data) => {
+      if (!active) return
+      if (data) setEvents(data)
+      setLoading(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const saveEvent = async () => {
     if (!newEvent.description) return
     setSaving(true)
-    const { error } = await supabase
-      .from('timeline_events')
-      .insert([newEvent])
-    if (!error) {
+    const res = await apiPost('/api/timeline-events', newEvent)
+    if (res.ok) {
       await loadEvents()
       setNewEvent({
         chapter: 'current',
@@ -106,6 +111,8 @@ export default function TheLandPage() {
       </div>
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-12">
+
+        <PageAgentPanel domain="our-story" onDataLearned={() => void loadEvents()} />
 
         {/* Stewardship statement */}
         <div className="bg-white rounded-2xl shadow-sm border border-light p-8">
@@ -146,7 +153,7 @@ export default function TheLandPage() {
                       <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-light" />
                       <div className="space-y-6">
                         {chapterEvents.map((event, i) => (
-                          <div key={i} className="relative flex gap-5">
+                          <div key={event.id || i} className="relative flex gap-5">
                             <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold z-10 ${
                               event.significant
                                 ? 'bg-primary text-white'
@@ -154,13 +161,20 @@ export default function TheLandPage() {
                             }`}>
                               {event.year ? String(event.year).slice(-2) : '—'}
                             </div>
-                            <div className="pt-1.5">
+                            <div className="pt-1.5 flex-1">
                               <span className={`text-xs ${event.significant ? 'text-secondary font-semibold uppercase tracking-wide' : 'text-dark opacity-40'}`}>
                                 {event.year || 'Before records'}
                               </span>
                               <p className={`text-sm mt-0.5 ${event.significant ? 'text-dark font-medium' : 'text-dark opacity-60'}`}>
                                 {event.description}
                               </p>
+                              {event.photo_url && (
+                                <img
+                                  src={event.photo_url}
+                                  alt={event.description}
+                                  className="mt-3 rounded-xl border border-light max-h-64 object-cover"
+                                />
+                              )}
                             </div>
                           </div>
                         ))}

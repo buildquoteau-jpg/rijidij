@@ -25,6 +25,7 @@ const config = {
     maps:        { enabled: true,  private: true,  emoji: '🗺️', title: 'Maps',        description: 'Irrigation maps, property boundaries and landmarks.' },
     calendar:    { enabled: true,  private: true,  emoji: '📅', title: 'Calendar',    description: 'Visitors, firebreaks, rates and property reminders.' },
     theArea:     { enabled: true,  private: false, emoji: '🌏', title: 'The Area',    description: 'Local knowledge, neighbours, landmarks and things to do.' },
+    vault:       { enabled: true,  private: true,  emoji: '🗄️', title: 'Owner Vault', description: 'Quotes, invoices, manuals, equipment, tradies and smart inbox.' },
     ownerReadme: { enabled: true,  private: true,  emoji: '🔑', title: 'Owner Notes', description: 'Credentials, account details and handover notes.' },
   },
 }

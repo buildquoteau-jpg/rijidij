@@ -52,12 +52,13 @@ Includes:
 
 ## The Tech Stack
 
-| Service    | Purpose              | Cost             |
-|------------|----------------------|------------------|
-| GitHub     | Code repository      | Free             |
-| Vercel     | Hosting & deployment | Free (hobby)     |
-| Supabase   | Database & auth      | Free (1 project) |
-| Namecheap  | Domain name          | ~$15/year        |
+| Service             | Purpose                           | Cost                        |
+|---------------------|-----------------------------------|-----------------------------|
+| GitHub              | Code repository                   | Free                        |
+| Cloudflare Workers  | Hosting & API (via `vinext`)      | Free (100k req/day)         |
+| Cloudflare D1       | SQLite database & owner auth      | Free (5 GB, never pauses)   |
+| Cloudflare R2       | Photo & map storage               | Free (10 GB/mo, $0 egress)  |
+| Cloudflare Registrar| Domain name                       | ~$15/year (at-cost)         |
 
 ---
 
@@ -68,19 +69,21 @@ Includes:
 Every Southwest Story site is built from this same template repo. To create a new customer site:
 
 1. Fork this repo and rename it to the customer's property name (eg. `hillside-farm`)
-2. Update `theme.ts` with their 3 brand colours
+2. Update `theme.ts` and `app/globals.css` with their 3 brand colours & fonts
 3. Update `config.ts` with their property name, lat/long, contact email and page settings
-4. Connect to their fresh Supabase project
-5. Deploy to their Vercel account
-6. Point their domain at Vercel
-7. Set their login password in Supabase Auth
-8. Populate the `/owner-readme` page with all credentials
-9. Hand over - done
+4. Update worker, D1, and R2 names in `cloudflare.config.ts`
+5. Create their D1 database and R2 bucket in Cloudflare (`cf d1 create`, `cf r2 buckets create`)
+6. Run the D1 migration (`migrations/0001_init.sql`) and provision their owner login (`npm run create-owner`)
+7. Set `SESSION_SECRET` and deploy to their Cloudflare account (`npm run deploy:vinext`)
+8. Connect their custom domain in Cloudflare Workers
+9. Populate the `/owner-readme` page with all credentials and hand over — done
 
 ### Files to Change Per Customer
 ```
-theme.ts    <- 3 hex colour codes
-config.ts   <- property name, lat/long, owner email, privacy, page visibility
+theme.ts              <- 3 hex colour codes and Google Fonts
+app/globals.css       <- matching @theme colour tokens
+config.ts             <- property name, lat/long, owner email, privacy, page visibility
+cloudflare.config.ts  <- Worker name, D1 database name/ID, R2 bucket name
 ```
 
 That is it. Everything else is template.
@@ -89,7 +92,7 @@ That is it. Everything else is template.
 
 ## Colour System
 
-Each site has exactly 3 brand colours defined in `theme.ts`:
+Each site has exactly 3 brand colours defined in `theme.ts` (and mirrored in `app/globals.css` `@theme inline`):
 ```js
 const theme = {
   primary:   '#2D5A27',  // main brand colour - nav, headings, buttons
@@ -100,16 +103,16 @@ const theme = {
 }
 ```
 
-Ask the customer for 3 colours they love - or pick from their surroundings (sky, soil, foliage, bark, stone). Tailwind reads from this file so the whole site recolours automatically.
+Ask the customer for 3 colours they love - or pick from their surroundings (sky, soil, foliage, bark, stone).
 
 ---
 
 ## Site Structure
 ```
 /               <- Home (property name, banner, location, page tiles)
-/gallery        <- Photo gallery with upload
+/gallery        <- Photo gallery with upload (public & private in R2)
 /our-story      <- Family and property history
-/orchard        <- What blooms when, jobs by season
+/orchard        <- What blooms when, jobs by season, harvest records
 /water          <- Bore data, tank levels, rainfall log
 /wildlife       <- Sightings log, bird list, pest species
 /maps           <- Irrigation maps, property maps (private by default)
@@ -120,17 +123,17 @@ Ask the customer for 3 colours they love - or pick from their surroundings (sky,
 
 ### Page Privacy
 
-Each page can be set to Public or Private in `config.ts`. The whole site can also be set to private. Owners can toggle this themselves from the edit sidebar. All pages default to private until the owner explicitly makes them public.
+Each page can be set to Public or Private in `config.ts`. Private pages (such as Maps, Calendar, and Owner Notes) and private photos are gated behind owner authentication enforced on the Cloudflare Worker server.
 
 ---
 
 ## The Edit Sidebar
 
-Every page has a small lock icon in the corner. Owners click it, enter their password, and a sidebar slides out with:
+Every page has a small lock icon in the corner. Owners click it, enter their email and password, and a sidebar slides out with:
 
 - Edit fields for that page's content
-- Photo and file upload
-- Public / Private toggle for that page
+- Photo and map upload straight to Cloudflare R2
+- In-app password change
 - Save button
 
 No CMS. No admin dashboard. No separate URL to remember. Edit the page you are on, right where you are.
@@ -144,8 +147,7 @@ Walk through this checklist together over the cuppa:
 - [ ] Create a Gmail account on their phone: `[propertyname]@gmail.com`
 - [ ] Write the Gmail password somewhere safe
 - [ ] Create a GitHub account with that Gmail
-- [ ] Create a Vercel account with that Gmail
-- [ ] Create a Supabase account with that Gmail
+- [ ] Create a Cloudflare account with that Gmail (add a card on file to activate R2's 10 GB free tier & domain registration)
 - [ ] Write all logins in the `/owner-readme` page before handover
 
 All accounts are created on the customer's phone with their phone number. These accounts belong to them from day one.
@@ -158,10 +160,9 @@ This private page lives inside the website and contains everything the owner (or
 
 - Gmail address and hint
 - GitHub repo URL
-- Vercel project URL and dashboard link
-- Supabase project URL and dashboard link
+- Cloudflare dashboard link, Worker name, D1 database name, and R2 bucket name
 - Domain registrar login details
-- Site login password
+- Site login password hint
 - Notes about the setup
 - Southwest Story contact details for support
 

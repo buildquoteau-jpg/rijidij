@@ -5,7 +5,8 @@ import EditSidebar from '@/components/EditSidebar'
 import PrivateGate from '@/components/PrivateGate'
 import Loading from '@/components/Loading'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { apiGet, apiPost } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
 
 interface CalendarEvent {
   id?: string
@@ -33,6 +34,7 @@ const typeColour: Record<string, string> = {
 }
 
 export default function CalendarPage() {
+  const { isOwner } = useAuth()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -45,27 +47,31 @@ export default function CalendarPage() {
     recurring: '',
   })
 
-  useEffect(() => {
-    loadEvents()
-  }, [])
-
   const loadEvents = async () => {
     setLoading(true)
-    const { data } = await supabase
-      .from('calendar_events')
-      .select('*')
-      .order('date', { ascending: true })
+    const data = await apiGet<CalendarEvent[]>('/api/calendar-events')
     if (data) setEvents(data)
     setLoading(false)
   }
 
+  useEffect(() => {
+    if (!isOwner) return
+    let active = true
+    apiGet<CalendarEvent[]>('/api/calendar-events').then((data) => {
+      if (!active) return
+      if (data) setEvents(data)
+      setLoading(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [isOwner])
+
   const saveEvent = async () => {
     if (!newEvent.title) return
     setSaving(true)
-    const { error } = await supabase
-      .from('calendar_events')
-      .insert([newEvent])
-    if (!error) {
+    const res = await apiPost('/api/calendar-events', newEvent)
+    if (res.ok) {
       await loadEvents()
       setNewEvent({
         title: '',

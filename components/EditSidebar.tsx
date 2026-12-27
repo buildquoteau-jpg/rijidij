@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
 import { useAuth } from '@/lib/auth'
-import { supabase } from '@/lib/supabase'
 
 // 📋 TEMPLATE — Edit sidebar
 // Lock icon sits in bottom right corner of every page
@@ -13,7 +12,7 @@ interface EditSidebarProps {
 }
 
 export default function EditSidebar({ children, pageName }: EditSidebarProps) {
-  const { isOwner, signIn, signOut } = useAuth()
+  const { isOwner, signIn, signOut, updatePassword } = useAuth()
   const [open, setOpen] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
   const [showChangePassword, setShowChangePassword] = useState(false)
@@ -36,13 +35,13 @@ export default function EditSidebar({ children, pageName }: EditSidebarProps) {
   const handleLogin = async () => {
     setLoading(true)
     setError('')
-    const success = await signIn(email, password)
+    const result = await signIn(email, password)
     setLoading(false)
-    if (success) {
+    if (result.ok) {
       setShowLogin(false)
       setOpen(true)
     } else {
-      setError('Incorrect email or password')
+      setError(result.error ?? 'Incorrect email or password')
     }
   }
 
@@ -61,10 +60,10 @@ export default function EditSidebar({ children, pageName }: EditSidebarProps) {
       return
     }
     setLoading(true)
-    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    const result = await updatePassword(newPassword)
     setLoading(false)
-    if (error) {
-      setPasswordMessage('Error updating password. Try again.')
+    if (!result.ok) {
+      setPasswordMessage(result.error ?? 'Error updating password. Try again.')
     } else {
       setPasswordMessage('✅ Password updated!')
       setNewPassword('')

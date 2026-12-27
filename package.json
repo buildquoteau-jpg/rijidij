@@ -6,22 +6,37 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy",
+    "types": "cf workers types",
+    "db:migrate:local": "node -e \"import('node:fs').then(async ({readFileSync}) => { const {execFileSync} = await import('node:child_process'); const m = readFileSync('cloudflare.config.ts','utf8').match(/bindings\\.d1\\(\\{[\\s\\S]*?id:\\s*[\\\"']([^\\\"']+)[\\\"']/); if (!m) process.exit(1); execFileSync('npx', ['cf', 'd1', 'migrations', 'apply', m[1], '--local'], {stdio: 'inherit'}); })\"",
+    "create-owner": "node scripts/create-owner.mjs"
   },
   "dependencies": {
-    "@supabase/auth-helpers-nextjs": "^0.15.0",
+    "@vinext/cloudflare": "^1.5.1",
     "next": "16.2.1",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.9"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.4.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
-  }
+    "typescript": "^5",
+    "vite": "^8.4.6"
+  },
+  "type": "module"
 }

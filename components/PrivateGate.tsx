@@ -21,9 +21,9 @@ export default function PrivateGate({ children, pageName }: PrivateGateProps) {
   const handleLogin = async () => {
     setLoading(true)
     setError('')
-    const success = await signIn(email, password)
+    const result = await signIn(email, password)
     setLoading(false)
-    if (!success) setError('Incorrect email or password')
+    if (!result.ok) setError(result.error ?? 'Incorrect email or password')
   }
 
   if (isOwner) return <>{children}</>

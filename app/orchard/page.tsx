@@ -2,23 +2,14 @@
 import { useState, useEffect, useRef } from 'react'
 import Nav from '@/components/Nav'
 import EditSidebar from '@/components/EditSidebar'
+import PageAgentPanel from '@/components/PageAgentPanel'
 import config from '@/config'
-import { supabase } from '@/lib/supabase'
+import { apiGet, apiPost, listPhotos, uploadPhotoFile, type PhotoRecord as Photo } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 
 // 📋 TEMPLATE — Orchard page with gallery and harvest records
 // 🔧 BUILDER: Fill in trees list from onsite visit
 // 👤 OWNER: Add photos and harvest records via edit sidebar
-
-interface Photo {
-  id?: string
-  url: string
-  caption: string
-  photo_date: string
-  category: string
-  page: string
-  is_private: boolean
-}
 
 interface HarvestRecord {
   id?: string
@@ -64,53 +55,36 @@ export default function OrchardPage() {
     is_private: false,
   })
 
-  useEffect(() => {
-    loadPhotos()
-    loadRecords()
-  }, [])
-
   const loadPhotos = async () => {
-    const { data } = await supabase
-      .from('photos')
-      .select('*')
-      .eq('page', 'orchard')
-      .order('photo_date', { ascending: false })
-    if (data) setPhotos(data)
+    const data = await listPhotos('orchard')
+    setPhotos(data)
   }
 
   const loadRecords = async () => {
-    const { data } = await supabase
-      .from('harvest_records')
-      .select('*')
-      .order('year', { ascending: false })
-    if (data && data.length > 0) setRecords(data)
+    const data = await apiGet<HarvestRecord[]>('/api/harvest-records')
+    if (data) setRecords(data)
   }
+
+  useEffect(() => {
+    loadPhotos()
+  }, [isOwner])
+
+  useEffect(() => {
+    loadRecords()
+  }, [])
 
   const uploadPhoto = async (file: File) => {
     setUploading(true)
     try {
-      const ext = file.name.split('.').pop()
-      const filename = `orchard/${Date.now()}.${ext}`
-      const { error: uploadError } = await supabase.storage
-        .from('photos')
-        .upload(filename, file)
-      if (uploadError) throw uploadError
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('photos')
-        .getPublicUrl(filename)
-
-      const { error: dbError } = await supabase
-        .from('photos')
-        .insert([{
-          url: publicUrl,
-          caption: newPhoto.caption || file.name,
-          photo_date: newPhoto.photo_date || new Date().toISOString().split('T')[0],
-          category: 'orchard',
-          page: 'orchard',
-          is_private: newPhoto.is_private,
-        }])
-      if (dbError) throw dbError
+      const uploaded = await uploadPhotoFile({
+        file,
+        page: 'orchard',
+        caption: newPhoto.caption || file.name,
+        photo_date: newPhoto.photo_date || new Date().toISOString().split('T')[0],
+        category: 'orchard',
+        is_private: newPhoto.is_private,
+      })
+      if (!uploaded) throw new Error('Photo upload failed')
 
       await loadPhotos()
       setNewPhoto({ caption: '', photo_date: '', is_private: false })
@@ -125,10 +99,8 @@ export default function OrchardPage() {
   const saveRecord = async () => {
     if (!newRecord.produce) return
     setSaving(true)
-    const { error } = await supabase
-      .from('harvest_records')
-      .insert([newRecord])
-    if (!error) {
+    const res = await apiPost('/api/harvest-records', newRecord)
+    if (res.ok) {
       await loadRecords()
       setNewRecord({ month: 'Jan', year: new Date().getFullYear(), produce: '', note: '' })
       setSaved(true)
@@ -152,6 +124,8 @@ export default function OrchardPage() {
       </div>
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-10">
+
+        <PageAgentPanel domain="orchard" onDataLearned={() => { void loadPhotos(); void loadRecords() }} />
 
         {/* Tree list */}
         <div className="bg-white rounded-2xl shadow-sm border border-light p-6">
