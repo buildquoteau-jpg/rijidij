@@ -12,7 +12,19 @@ export default function VaultSharePage() {
   })
   const [file, setFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(() => {
+    if (typeof window === 'undefined') return ''
+    const params = new URLSearchParams(window.location.search)
+    const saved = params.get('saved')
+    if (saved) {
+      const routed = params.get('routed') || '/vault'
+      return `✅ Saved "${saved}" → ${routed}`
+    }
+    const err = params.get('error')
+    if (err === 'login') return 'Please sign in first, then share the file again.'
+    if (err) return 'Could not save the shared file. You can upload it manually below.'
+    return ''
+  })
 
   const submit = async () => {
     if (!text.trim() && !file) return

@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { signSessionToken, verifySessionToken } from './crypto';
+import { sha256Hex, signSessionToken, verifySessionToken } from './crypto';
 
 export const SESSION_COOKIE_NAME = 'sws_session';
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -56,6 +56,38 @@ export async function requireOwner(
     };
   }
   return { owner };
+}
+
+/**
+ * Accepts either a signed-in owner session cookie OR a personal Vault Share Bearer token
+ * (used by iPhone Share Sheet Shortcuts and Email-to-Vault Workers).
+ */
+export async function requireOwnerOrVaultToken(
+  request: Request,
+): Promise<{ ok: true; source: 'session' | 'token'; response?: never } | { ok?: never; response: Response }> {
+  const owner = await getOwnerFromRequest(request);
+  if (owner) {
+    return { ok: true, source: 'session' };
+  }
+
+  const authHeader = request.headers.get('authorization') || '';
+  const match = authHeader.match(/^Bearer\s+(\S+)$/i);
+  if (match?.[1]) {
+    const tokenHash = await sha256Hex(match[1].trim());
+    const tokenRow = await env.DB.prepare('SELECT id FROM vault_tokens WHERE token_hash = ?')
+      .bind(tokenHash)
+      .first<{ id: string }>();
+    if (tokenRow) {
+      await env.DB.prepare("UPDATE vault_tokens SET last_used_at = datetime('now') WHERE id = ?")
+        .bind(tokenRow.id)
+        .run();
+      return { ok: true, source: 'token' };
+    }
+  }
+
+  return {
+    response: Response.json({ error: 'Unauthorized' }, { status: 401 }),
+  };
 }
 
 export async function createSessionCookie(owner: OwnerUser, request: Request): Promise<string> {

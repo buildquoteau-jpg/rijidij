@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { requireOwner } from '@/lib/server/auth';
+import { requireOwnerOrVaultToken } from '@/lib/server/auth';
 import {
   classifyVaultCapture,
   transcribeAudioWithWorkersAi,
@@ -14,6 +14,8 @@ const MIME_TO_EXT: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
   'image/avif': 'avif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
   'application/pdf': 'pdf',
   'audio/webm': 'webm',
   'audio/ogg': 'ogg',
@@ -23,10 +25,10 @@ const MIME_TO_EXT: Record<string, string> = {
 };
 
 export async function POST(request: Request): Promise<Response> {
-  const auth = await requireOwner(request);
+  const auth = await requireOwnerOrVaultToken(request);
   if (auth.response) return auth.response;
 
-  const contentType = request.headers.get('content-type') || '';
+  const contentType = (request.headers.get('content-type') || '').toLowerCase();
   let text = '';
   let hintDomain = '';
   let file: File | null = null;
@@ -46,7 +48,7 @@ export async function POST(request: Request): Promise<Response> {
     if (rawFile instanceof File && rawFile.size > 0) {
       file = rawFile;
     }
-  } else {
+  } else if (contentType.includes('application/json')) {
     let body: { text?: unknown; hintDomain?: unknown };
     try {
       body = await request.json();
@@ -55,6 +57,18 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (typeof body.text === 'string') text = body.text.trim();
     if (typeof body.hintDomain === 'string') hintDomain = body.hintDomain.trim();
+  } else {
+    // Support direct file body uploads (e.g. Apple Shortcuts "Request Body: File")
+    const rawMime = contentType.split(';')[0].trim() || 'application/octet-stream';
+    const rawBuffer = await request.arrayBuffer();
+    if (rawBuffer.byteLength > 0) {
+      const ext = MIME_TO_EXT[rawMime] || 'bin';
+      const headerName = request.headers.get('x-file-name')?.trim();
+      const uploadName = headerName || `shared-file.${ext}`;
+      file = new File([rawBuffer], uploadName, { type: rawMime });
+      const headerText = request.headers.get('x-vault-note')?.trim();
+      if (headerText) text = headerText;
+    }
   }
 
   if (!file && !text) {

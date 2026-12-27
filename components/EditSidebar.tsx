@@ -35,13 +35,13 @@ export default function EditSidebar({ children, pageName }: EditSidebarProps) {
   const handleLogin = async () => {
     setLoading(true)
     setError('')
-    const success = await signIn(email, password)
+    const result = await signIn(email, password)
     setLoading(false)
-    if (success) {
+    if (result.ok) {
       setShowLogin(false)
       setOpen(true)
     } else {
-      setError('Incorrect email or password')
+      setError(result.error ?? 'Incorrect email or password')
     }
   }
 

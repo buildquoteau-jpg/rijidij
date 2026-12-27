@@ -146,3 +146,13 @@ export async function verifySessionToken(
     return null;
   }
 }
+
+export async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+export function generateOpaqueToken(prefix = 'sws_'): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return `${prefix}${bytesToHex(bytes)}`;
+}

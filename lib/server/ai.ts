@@ -317,8 +317,13 @@ function heuristicClassify(input: {
   const isPdf = input.mimeType === 'application/pdf';
   const wantsPublic = /\b(make public|public photo|share publicly)\b/i.test(combined);
 
-  // Quotes, invoices, receipts, manuals -> Owner Vault backend (always private)
-  if (isPdf || /\b(quote|quotation|invoice|receipt|bill|warranty|manual|datasheet|spec|rates notice)\b/i.test(combined)) {
+  // Quotes, invoices, receipts, manuals, title deeds, shire notices -> Owner Vault backend (always private)
+  if (
+    isPdf ||
+    /\b(quote|quotation|invoice|receipt|bill|warranty|manual|datasheet|spec|rates notice|certificate of title|title deed|landgate|settlement|insurance|shire|council)\b/i.test(
+      combined,
+    )
+  ) {
     const isQuote = /\b(quote|quotation)\b/i.test(combined);
     const isInvoice = /\b(invoice|receipt|bill)\b/i.test(combined);
     const isManual = /\b(manual|datasheet|spec|instructions)\b/i.test(combined);

@@ -54,6 +54,13 @@ interface MemoryRecord {
   created_at: string
 }
 
+interface VaultTokenRecord {
+  id: string
+  label: string
+  created_at: string
+  last_used_at: string | null
+}
+
 const ITEM_EMOJI: Record<string, string> = {
   quote: '🧾',
   invoice: '💳',
@@ -66,11 +73,18 @@ const ITEM_EMOJI: Record<string, string> = {
 
 export default function OwnerVaultPage() {
   const { isOwner } = useAuth()
-  const [tab, setTab] = useState<'vault' | 'equipment' | 'contacts' | 'memory'>('vault')
+  const [tab, setTab] = useState<'vault' | 'equipment' | 'contacts' | 'memory' | 'share'>('vault')
   const [items, setItems] = useState<VaultItem[]>([])
   const [equipment, setEquipment] = useState<EquipmentRecord[]>([])
   const [contacts, setContacts] = useState<ContactRecord[]>([])
   const [memories, setMemories] = useState<MemoryRecord[]>([])
+  const [tokens, setTokens] = useState<VaultTokenRecord[]>([])
+  const [tokenLabel, setTokenLabel] = useState('My iPhone Share Sheet')
+  const [freshToken, setFreshToken] = useState<string | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [siteOrigin] = useState(() =>
+    typeof window !== 'undefined' ? window.location.origin : 'https://your-property-site.com',
+  )
   const [typeFilter, setTypeFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
@@ -100,17 +114,19 @@ export default function OwnerVaultPage() {
     if (type !== 'all') qs.set('type', type)
     if (q.trim()) qs.set('q', q.trim())
 
-    const [vRes, eRes, cRes, mRes] = await Promise.all([
+    const [vRes, eRes, cRes, mRes, tRes] = await Promise.all([
       fetch(`/api/vault?${qs.toString()}`, { credentials: 'same-origin' }),
       fetch('/api/equipment', { credentials: 'same-origin' }),
       fetch('/api/contacts', { credentials: 'same-origin' }),
       fetch('/api/memories', { credentials: 'same-origin' }),
+      fetch('/api/vault/tokens', { credentials: 'same-origin' }),
     ])
 
     if (vRes.ok) setItems(((await vRes.json()) as { data?: VaultItem[] }).data ?? [])
     if (eRes.ok) setEquipment(((await eRes.json()) as { data?: EquipmentRecord[] }).data ?? [])
     if (cRes.ok) setContacts(((await cRes.json()) as { data?: ContactRecord[] }).data ?? [])
     if (mRes.ok) setMemories(((await mRes.json()) as { data?: MemoryRecord[] }).data ?? [])
+    if (tRes.ok) setTokens(((await tRes.json()) as { data?: VaultTokenRecord[] }).data ?? [])
     setLoading(false)
   }
 
@@ -134,12 +150,16 @@ export default function OwnerVaultPage() {
       fetch('/api/memories', { credentials: 'same-origin' }).then((r) =>
         r.ok ? (r.json() as Promise<{ data?: MemoryRecord[] }>) : { data: [] },
       ),
-    ]).then(([v, e, c, m]) => {
+      fetch('/api/vault/tokens', { credentials: 'same-origin' }).then((r) =>
+        r.ok ? (r.json() as Promise<{ data?: VaultTokenRecord[] }>) : { data: [] },
+      ),
+    ]).then(([v, e, c, m, t]) => {
       if (!active) return
       setItems(v.data ?? [])
       setEquipment(e.data ?? [])
       setContacts(c.data ?? [])
       setMemories(m.data ?? [])
+      setTokens(t.data ?? [])
       setLoading(false)
     })
 
@@ -147,6 +167,40 @@ export default function OwnerVaultPage() {
       active = false
     }
   }, [isOwner, typeFilter, search])
+
+  const createShareToken = async () => {
+    const res = await fetch('/api/vault/tokens', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: tokenLabel.trim() || 'iPhone Share Sheet' }),
+    })
+    if (res.ok) {
+      const json = (await res.json()) as { data?: { token?: string } }
+      if (json.data?.token) {
+        setFreshToken(json.data.token)
+      }
+      await loadAll()
+    }
+  }
+
+  const revokeShareToken = async (id: string) => {
+    await fetch(`/api/vault/tokens/${id}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    })
+    await loadAll()
+  }
+
+  const copyText = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedKey(key)
+      setTimeout(() => setCopiedKey(null), 2000)
+    } catch {
+      // Clipboard may be unavailable on non-HTTPS previews
+    }
+  }
 
   const updateVaultItem = async (
     id: string,
@@ -258,6 +312,7 @@ export default function OwnerVaultPage() {
               { id: 'equipment', label: `⚙️ Equipment (${equipment.length})` },
               { id: 'contacts', label: `📞 Tradies (${contacts.length})` },
               { id: 'memory', label: `🧠 Agent Memory (${memories.length})` },
+              { id: 'share', label: `📱 Phone & Email Share` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -591,7 +646,7 @@ export default function OwnerVaultPage() {
                 ))}
               </div>
             </div>
-          ) : (
+          ) : tab === 'memory' ? (
             <div className="space-y-6">
               <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-3">
                 <h2 className="font-semibold text-dark">Teach Your Farm Specialists a Fact</h2>
@@ -652,6 +707,183 @@ export default function OwnerVaultPage() {
                     </button>
                   </div>
                 ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Android: Native PWA Share Sheet (Zero setup!) */}
+              <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 className="font-semibold text-dark">🤖 Android Phones — Native Share Menu (Easiest)</h2>
+                  <span className="text-[11px] bg-green-50 text-green-800 border border-green-200 px-2.5 py-0.5 rounded-full font-medium">
+                    No Shortcuts app needed
+                  </span>
+                </div>
+                <p className="text-xs text-dark opacity-70">
+                  Android Chrome natively lets this website appear in your phone&apos;s Share menu for PDFs,
+                  emails, photos, and audio.
+                </p>
+                <ol className="text-xs text-dark opacity-80 space-y-1.5 list-decimal list-inside">
+                  <li>
+                    Open <span className="font-mono">{siteOrigin}</span> in <strong>Chrome</strong> and make
+                    sure you are signed in.
+                  </li>
+                  <li>
+                    Tap the <strong>⋮</strong> menu in the top-right → tap <strong>Install app</strong> (or{' '}
+                    <strong>Add to Home screen</strong>).
+                  </li>
+                  <li>
+                    Open any PDF in Gmail (like a Certificate of Title) or photo in Google Photos → tap{' '}
+                    <strong>Share</strong> → pick <strong>Property Vault</strong>. Done!
+                  </li>
+                </ol>
+                <p className="text-[11px] text-dark opacity-50">
+                  Prefer a dedicated Android shortcut app? Free open-source{' '}
+                  <strong>HTTP Shortcuts</strong> (or Tasker) also works with the Personal Share Token below.
+                </p>
+              </div>
+
+              {/* iPhone / iPad: Apple Shortcut + Personal Share Token */}
+              <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-4">
+                <div>
+                  <h2 className="font-semibold text-dark">
+                    📱 iPhone &amp; iPad — Share Sheet Shortcut (Gmail, Photos, Files)
+                  </h2>
+                  <p className="text-xs text-dark opacity-65 mt-1">
+                    Apple doesn&apos;t let websites join the iOS Share menu automatically, so a tiny 3-step Apple
+                    Shortcut gives you a 1-tap <strong>Send to {config.propertyName} Vault</strong> button inside
+                    Gmail, Photos, WhatsApp, and Files — without saving files to your phone first.
+                  </p>
+                </div>
+
+                {/* Generate token */}
+                <div className="bg-light/60 rounded-xl p-4 space-y-3 border border-light">
+                  <p className="text-xs font-semibold text-dark">Step 1: Generate a Personal Share Token</p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={tokenLabel}
+                      onChange={(e) => setTokenLabel(e.target.value)}
+                      placeholder="Label (e.g. My iPhone)"
+                      className="flex-1 bg-white border border-light rounded-lg px-3 py-2 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void createShareToken()}
+                      className="bg-primary text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-primary/90"
+                    >
+                      + Create Share Token
+                    </button>
+                  </div>
+
+                  {freshToken && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+                      <p className="text-xs font-semibold text-amber-900">
+                        🔑 Copy this token now — it is only shown once:
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <code className="flex-1 text-xs bg-white border border-amber-200 rounded px-2.5 py-1.5 break-all">
+                          Bearer {freshToken}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => void copyText('bearer', `Bearer ${freshToken}`)}
+                          className="bg-primary text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap"
+                        >
+                          {copiedKey === 'bearer' ? '✓ Copied' : 'Copy Header'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 3-step Shortcut instructions */}
+                <div className="space-y-2 text-xs text-dark opacity-80">
+                  <p className="font-semibold text-dark opacity-100">
+                    Step 2: Create the 1-action Shortcut in Apple&apos;s Shortcuts app (takes 60 seconds)
+                  </p>
+                  <ol className="space-y-2 list-decimal list-inside">
+                    <li>
+                      Open Apple&apos;s built-in <strong>Shortcuts</strong> app → tap <strong>+</strong> → name it{' '}
+                      <strong>Send to {config.propertyName} Vault</strong>.
+                    </li>
+                    <li>
+                      Tap the <strong>(i)</strong> button at the bottom → turn ON{' '}
+                      <strong>Show in Share Sheet</strong> (leave it accepting Any / Files &amp; Images).
+                    </li>
+                    <li>
+                      Add 1 action: <strong>Get Contents of URL</strong> and set:
+                      <div className="mt-1.5 bg-light/70 border border-light rounded-lg p-3 space-y-1.5 font-mono text-[11px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span>URL: {siteOrigin}/api/vault/ingest</span>
+                          <button
+                            type="button"
+                            onClick={() => void copyText('url', `${siteOrigin}/api/vault/ingest`)}
+                            className="text-primary underline font-sans"
+                          >
+                            {copiedKey === 'url' ? 'Copied' : 'Copy URL'}
+                          </button>
+                        </div>
+                        <div>Method: POST</div>
+                        <div>Headers → Authorization: Bearer &lt;paste your token&gt;</div>
+                        <div>Request Body: Form → Field &quot;file&quot; (File) = Shortcut Input</div>
+                      </div>
+                    </li>
+                    <li>
+                      (Optional) Add <strong>Show Notification</strong> → &quot;Saved to Vault!&quot;. Now tap{' '}
+                      <strong>Share</strong> on any PDF in Gmail or photo in Photos →{' '}
+                      <strong>Send to {config.propertyName} Vault</strong>!
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Active tokens list */}
+                <div className="pt-2 border-t border-light space-y-2">
+                  <p className="text-xs font-semibold text-dark opacity-70">
+                    Active Share Tokens ({tokens.length})
+                  </p>
+                  {tokens.length === 0 ? (
+                    <p className="text-xs text-dark opacity-45">
+                      No active share tokens yet. Create one above to connect your phone.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {tokens.map((tk) => (
+                        <div
+                          key={tk.id}
+                          className="bg-light/50 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                        >
+                          <div>
+                            <p className="font-medium text-dark">{tk.label}</p>
+                            <p className="text-[11px] text-dark opacity-50">
+                              Created {tk.created_at}
+                              {tk.last_used_at ? ` · Last used ${tk.last_used_at}` : ' · Not used yet'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void revokeShareToken(tk.id)}
+                            className="text-red-600 hover:underline text-xs"
+                          >
+                            Revoke
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Email-to-Vault info */}
+              <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-2">
+                <h2 className="font-semibold text-dark">📧 Forward Emails Straight to Vault (Optional)</h2>
+                <p className="text-xs text-dark opacity-70">
+                  Using free Cloudflare Email Routing on your domain, you can also attach a tiny Email Worker
+                  (for example <span className="font-mono">vault@your-domain</span>) that forwards any PDF or
+                  photo attachment straight to <span className="font-mono">/api/vault/ingest</span> using a
+                  Share Token from above — so forwarding an email from Gmail, Outlook, or Apple Mail files it
+                  automatically into your private Owner Vault.
+                </p>
               </div>
             </div>
           )}

@@ -13,7 +13,7 @@ interface AuthContextType {
   user: OwnerUser | null
   isOwner: boolean
   loading: boolean
-  signIn: (email: string, password: string) => Promise<boolean>
+  signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   signOut: () => Promise<void>
   updatePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>
 }
@@ -22,7 +22,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   isOwner: false,
   loading: true,
-  signIn: async () => false,
+  signIn: async () => ({ ok: false }),
   signOut: async () => {},
   updatePassword: async () => ({ ok: false }),
 })
@@ -48,22 +48,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       })
 
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {})
+    }
+
     return () => {
       active = false
     }
   }, [])
 
-  const signIn = async (email: string, password: string): Promise<boolean> => {
+  const signIn = async (
+    email: string,
+    password: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     })
-    if (!res.ok) return false
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string }
+      return { ok: false, error: body.error ?? 'Incorrect email or password' }
+    }
     const data = (await res.json()) as { user?: OwnerUser }
     setUser(data.user ?? null)
-    return Boolean(data.user)
+    return { ok: Boolean(data.user) }
   }
 
   const signOut = async () => {
