@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     ".cloudflare/**",
     ".vinext/**",
     "dist/**",
+    "email-worker/**",
   ]),
 ]);
 

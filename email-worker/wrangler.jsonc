@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rijidij-email-vault",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "vars": {
+    "VAULT_INGEST_URL": "https://rijidij.com.au/api/vault/ingest",
+    "ALLOWED_SENDERS": "meliagrace@gmail.com"
+  }
+}
