@@ -44,9 +44,12 @@ export async function GET(
       headers.set('Content-Type', row.mime_type || 'application/octet-stream');
     }
     headers.set('Cache-Control', 'private, no-store');
-    if (row.file_name) {
-      headers.set('Content-Disposition', `inline; filename="${row.file_name.replace(/"/g, '')}"`);
-    }
+    const isDownload = url.searchParams.get('download') === '1';
+    const safeName = (row.file_name || `${row.title.replace(/[^a-z0-9._-]+/gi, '_')}`).replace(/"/g, '');
+    headers.set(
+      'Content-Disposition',
+      `${isDownload ? 'attachment' : 'inline'}; filename="${safeName}"`,
+    );
     return new Response(obj.body, { headers });
   }
 

@@ -73,7 +73,7 @@ const ITEM_EMOJI: Record<string, string> = {
 
 export default function OwnerVaultPage() {
   const { isOwner } = useAuth()
-  const [tab, setTab] = useState<'vault' | 'equipment' | 'contacts' | 'memory' | 'share'>('vault')
+  const [tab, setTab] = useState<'vault' | 'equipment' | 'contacts' | 'memory' | 'share' | 'backup'>('vault')
   const [items, setItems] = useState<VaultItem[]>([])
   const [equipment, setEquipment] = useState<EquipmentRecord[]>([])
   const [contacts, setContacts] = useState<ContactRecord[]>([])
@@ -313,6 +313,7 @@ export default function OwnerVaultPage() {
               { id: 'contacts', label: `📞 Tradies (${contacts.length})` },
               { id: 'memory', label: `🧠 Agent Memory (${memories.length})` },
               { id: 'share', label: `📱 Phone & Email Share` },
+              { id: 'backup', label: `💾 Backup & Export` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -408,14 +409,23 @@ export default function OwnerVaultPage() {
                             </span>
                           )}
                           {item.file_url && (
-                            <a
-                              href={item.file_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary underline"
-                            >
-                              Open file
-                            </a>
+                            <>
+                              <a
+                                href={item.file_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary underline"
+                              >
+                                Open
+                              </a>
+                              <a
+                                href={`${item.file_url}&download=1`}
+                                download={item.file_name || undefined}
+                                className="text-secondary underline"
+                              >
+                                Download
+                              </a>
+                            </>
                           )}
                           <select
                             value={item.target_page}
@@ -709,7 +719,7 @@ export default function OwnerVaultPage() {
                 ))}
               </div>
             </div>
-          ) : (
+          ) : tab === 'share' ? (
             <div className="space-y-6">
               {/* Android: Native PWA Share Sheet (Zero setup!) */}
               <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-3">
@@ -884,6 +894,89 @@ export default function OwnerVaultPage() {
                   Share Token from above — so forwarding an email from Gmail, Outlook, or Apple Mail files it
                   automatically into your private Owner Vault.
                 </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-4">
+                <div>
+                  <h2 className="font-semibold text-dark">💾 1-Click Property Backup &amp; Document Export</h2>
+                  <p className="text-xs text-dark opacity-65 mt-1">
+                    Your data belongs 100% to you. Download all important documents (Certificates of Title,
+                    quotes, invoices, manuals) and every farm log in one click — no lock-in, ever.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => window.location.assign('/api/vault/backup?format=zip')}
+                    className="text-left flex flex-col justify-between bg-primary text-white rounded-xl p-4 hover:bg-primary/90 transition shadow-sm"
+                  >
+                    <div>
+                      <p className="font-semibold text-sm">📥 Download Important Docs &amp; Records (.zip)</p>
+                      <p className="text-xs opacity-80 mt-1">
+                        Includes all PDFs, Certificates of Title, quotes, invoices, manuals, plus every bore
+                        log, harvest record, tradie contact, equipment item &amp; agent memory.
+                      </p>
+                    </div>
+                    <span className="text-xs font-medium underline mt-3">Recommended backup →</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => window.location.assign('/api/vault/backup?format=zip&includePhotos=1')}
+                    className="text-left flex flex-col justify-between bg-white text-dark border border-primary/30 rounded-xl p-4 hover:border-primary transition"
+                  >
+                    <div>
+                      <p className="font-semibold text-sm">🖼️ Download Docs + Photos (.zip)</p>
+                      <p className="text-xs opacity-65 mt-1">
+                        Includes everything above plus uploaded photos (up to 45 MB per browser download;
+                        larger photo archives can be synced straight from Cloudflare R2).
+                      </p>
+                    </div>
+                    <span className="text-xs font-medium text-primary underline mt-3">
+                      Download with photos →
+                    </span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-light">
+                  <div>
+                    <p className="text-xs font-semibold text-dark">Quick Records Snapshot (.json)</p>
+                    <p className="text-[11px] text-dark opacity-55">
+                      Lightweight text-only backup of every database table (takes less than 1 second).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => window.location.assign('/api/vault/backup?format=json')}
+                    className="px-4 py-2 rounded-lg border border-light text-xs font-medium text-dark hover:border-primary transition"
+                  >
+                    📄 Download Records JSON
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-light p-6 space-y-2.5">
+                <h3 className="font-semibold text-dark text-sm">🛡️ Simple Backup Routine (Takes 1 Minute Twice a Year)</h3>
+                <ul className="text-xs text-dark opacity-75 space-y-1.5 list-disc list-inside">
+                  <li>
+                    <strong>Individual docs anytime:</strong> Open the <em>Vault &amp; Quotes</em> tab, search
+                    for any document (e.g. &quot;Certificate of Title&quot; or &quot;Davey pump&quot;), and tap{' '}
+                    <strong>Download</strong> to save the original file straight to your phone or computer.
+                  </li>
+                  <li>
+                    <strong>Twice a year (e.g. firebreak season &amp; EOFY):</strong> Tap{' '}
+                    <strong>Download Important Docs &amp; Records (.zip)</strong> above and save it to your
+                    Google Drive, iCloud Drive, or a USB stick in the filing cabinet.
+                  </li>
+                  <li>
+                    <strong>Built-in cloud safety:</strong> Cloudflare D1 keeps automatic 30-day Time Travel
+                    restore points, and Cloudflare R2 stores your files with 99.999999999% durability and $0
+                    download fees.
+                  </li>
+                </ul>
               </div>
             </div>
           )}
