@@ -368,104 +368,130 @@ export default function OwnerVaultPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="bg-white rounded-2xl shadow-sm border border-light p-4 flex gap-4 items-start"
-                    >
-                      {item.file_url && item.mime_type?.startsWith('image/') ? (
-                        <a
-                          href={item.file_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-20 h-20 rounded-xl overflow-hidden bg-light flex-shrink-0 border border-light"
-                        >
-                          <img
-                            src={item.file_url}
-                            alt={item.title}
-                            className="w-full h-full object-cover"
-                          />
-                        </a>
-                      ) : (
-                        <div className="w-12 h-12 rounded-xl bg-light flex items-center justify-center text-2xl flex-shrink-0">
-                          {ITEM_EMOJI[item.item_type] || '📄'}
-                        </div>
-                      )}
-
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-semibold text-dark text-sm">{item.title}</h3>
-                          <span className="text-[11px] bg-light text-secondary px-2 py-0.5 rounded-full whitespace-nowrap capitalize">
-                            {item.item_type.replace('_', ' ')} · {item.domain}
-                          </span>
-                        </div>
-                        {item.summary && (
-                          <p className="text-xs text-dark opacity-65">{item.summary}</p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                          {item.extracted?.amount && (
-                            <span className="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full font-medium">
-                              {item.extracted.amount}
-                            </span>
-                          )}
-                          {item.file_url && (
-                            <>
-                              <a
-                                href={item.file_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-primary underline"
-                              >
-                                Open
-                              </a>
-                              <a
-                                href={`${item.file_url}&download=1`}
-                                download={item.file_name || undefined}
-                                className="text-secondary underline"
-                              >
-                                Download
-                              </a>
-                            </>
-                          )}
-                          <select
-                            value={item.target_page}
-                            onChange={(e) =>
-                              void updateVaultItem(item.id, { target_page: e.target.value })
-                            }
-                            aria-label="Move item to page"
-                            className="border border-light rounded px-2 py-0.5 text-xs bg-light/50"
+                  {items.map((item) => {
+                    const addedDate = item.created_at
+                      ? new Date(item.created_at.replace(' ', 'T') + (item.created_at.includes('Z') ? '' : 'Z')).toLocaleDateString('en-AU', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : ''
+                    return (
+                      <div
+                        key={item.id}
+                        className="bg-white rounded-2xl shadow-sm border border-light p-4 flex gap-3.5 items-start overflow-hidden"
+                      >
+                        {item.file_url && item.mime_type?.startsWith('image/') ? (
+                          <a
+                            href={item.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-light flex-shrink-0 border border-light"
                           >
-                            <option value="vault">📁 Vault</option>
-                            <option value="orchard">🍊 Orchard</option>
-                            <option value="gallery">📷 Gallery</option>
-                            <option value="our-story">🌿 Timeline</option>
-                            <option value="water">💧 Water</option>
-                            <option value="wildlife">🦜 Wildlife</option>
-                            <option value="maps">🗺️ Maps</option>
-                            <option value="calendar">📅 Calendar</option>
-                          </select>
-                          {item.mime_type?.startsWith('image/') && (
+                            <img
+                              src={item.file_url}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                            />
+                          </a>
+                        ) : (
+                          <div className="w-11 h-11 rounded-xl bg-light flex items-center justify-center text-xl flex-shrink-0">
+                            {ITEM_EMOJI[item.item_type] || '📄'}
+                          </div>
+                        )}
+
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="font-semibold text-dark text-sm leading-snug break-words min-w-0">
+                              {item.title}
+                            </h3>
+                            <span className="text-[11px] bg-light text-secondary px-2 py-0.5 rounded-full whitespace-nowrap capitalize flex-shrink-0">
+                              {item.item_type.replace('_', ' ')} · {item.domain}
+                            </span>
+                          </div>
+
+                          {(item.file_name || addedDate) && (
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-dark/50">
+                              {item.file_name && (
+                                <span className="truncate max-w-full" title={item.file_name}>
+                                  📎 {item.file_name}
+                                </span>
+                              )}
+                              {addedDate && <span className="whitespace-nowrap">· {addedDate}</span>}
+                            </div>
+                          )}
+
+                          {item.summary && (
+                            <p className="text-xs text-dark/70 leading-relaxed break-words line-clamp-3">
+                              {item.summary}
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-light/70 text-xs">
+                            {item.extracted?.amount && (
+                              <span className="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full font-medium">
+                                {item.extracted.amount}
+                              </span>
+                            )}
+                            {item.file_url && (
+                              <>
+                                <a
+                                  href={item.file_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-medium hover:bg-primary/15 transition"
+                                >
+                                  Open
+                                </a>
+                                <a
+                                  href={`${item.file_url}&download=1`}
+                                  download={item.file_name || undefined}
+                                  className="px-2.5 py-1 rounded-lg bg-light text-dark/80 font-medium hover:bg-light/80 transition"
+                                >
+                                  Download
+                                </a>
+                              </>
+                            )}
+                            <select
+                              value={item.target_page}
+                              onChange={(e) =>
+                                void updateVaultItem(item.id, { target_page: e.target.value })
+                              }
+                              aria-label="Move item to page"
+                              className="border border-light rounded-lg px-2 py-1 text-xs bg-light/50"
+                            >
+                              <option value="vault">📁 Vault</option>
+                              <option value="orchard">🍊 Orchard</option>
+                              <option value="gallery">📷 Gallery</option>
+                              <option value="our-story">🌿 Timeline</option>
+                              <option value="water">💧 Water</option>
+                              <option value="wildlife">🦜 Wildlife</option>
+                              <option value="maps">🗺️ Maps</option>
+                              <option value="calendar">📅 Calendar</option>
+                            </select>
+                            {item.mime_type?.startsWith('image/') && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void updateVaultItem(item.id, { is_private: !item.is_private })
+                                }
+                                className="px-2 py-1 rounded-lg border border-light text-dark/70 hover:text-dark"
+                              >
+                                {item.is_private ? '🔒 Private' : '🌐 Public'}
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() =>
-                                void updateVaultItem(item.id, { is_private: !item.is_private })
-                              }
-                              className="px-2 py-0.5 rounded border border-light text-dark/70 hover:text-dark"
+                              onClick={() => void deleteVaultItem(item.id)}
+                              className="text-dark/40 hover:text-red-600 ml-auto px-1 py-1"
                             >
-                              {item.is_private ? '🔒 Private' : '🌐 Public'}
+                              Delete
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => void deleteVaultItem(item.id)}
-                            className="text-dark/40 hover:text-red-600 ml-auto"
-                          >
-                            Delete
-                          </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </div>

@@ -165,6 +165,7 @@ export async function DELETE(
   if (existing.photo_id) {
     await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(existing.photo_id).run();
   }
+  await env.DB.prepare('DELETE FROM agent_memories WHERE source_vault_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM vault_items WHERE id = ?').bind(id).run();
 
   return Response.json({ ok: true });

@@ -300,8 +300,24 @@ function normalizeClassification(
  * Deterministic rule-based fallback classifier so local dev and offline tests
  * route quotes, orchard photos, family BBQ events, bore readings, and sightings accurately.
  */
+function cleanDisplayText(raw: string | undefined): string {
+  if (!raw) return '';
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/-{3,}\s*Forwarded message\s*-{3,}/gi, ' ')
+    .replace(/^Begin forwarded message:\s*$/gim, ' ')
+    .replace(/^(?:From|Sent|Date|Subject|To|Cc|Reply-To):.*$/gim, ' ')
+    .replace(/\[image:[\s\S]*?\]/gi, ' ')
+    .replace(/<https?:\/\/[^>\s]+>/gi, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/\*+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function heuristicClassify(input: {
   text?: string;
+  hintTitle?: string;
   mimeType?: string;
   fileName?: string;
   hintDomain?: string;
@@ -312,7 +328,12 @@ function heuristicClassify(input: {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const nowMonth = months[new Date().getMonth()];
 
-  const combined = `${input.text ?? ''} ${input.fileName ?? ''}`.toLowerCase();
+  const cleanedText = cleanDisplayText(input.text);
+  const firstCleanLine = (input.text ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l.length > 0 && !/^-+\s*Forwarded/i.test(l));
+  const combined = `${input.hintTitle ?? ''} ${cleanedText} ${input.fileName ?? ''}`.toLowerCase();
   const isImage = Boolean(input.mimeType?.startsWith('image/'));
   const isPdf = input.mimeType === 'application/pdf';
   const wantsPublic = /\b(make public|public photo|share publicly)\b/i.test(combined);
@@ -341,17 +362,27 @@ function heuristicClassify(input: {
         : 'vault';
 
     const amountMatch = combined.match(/\$[\d,]+(?:\.\d{2})?/);
-    const phoneMatch = (input.text ?? '').match(/(?:\+?61|0)[2-9]\d{2}[\s-]?\d{3}[\s-]?\d{3}/);
-    const titleBase = input.text?.trim()
-      ? input.text.trim().slice(0, 80)
-      : input.fileName?.replace(/\.[^.]+$/, '') || `Property ${item_type}`;
+    const phoneMatch = cleanedText.match(/(?:\+?61|0)[2-9]\d{2}[\s-]?\d{3}[\s-]?\d{3}/);
+    const titleBase =
+      input.hintTitle?.trim().slice(0, 100) ||
+      (firstCleanLine ? cleanDisplayText(firstCleanLine).slice(0, 90) : '') ||
+      input.fileName?.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() ||
+      `Property ${item_type}`;
+    const cleanSummary =
+      cleanedText && cleanedText.toLowerCase() !== titleBase.toLowerCase()
+        ? cleanedText.slice(0, 260)
+        : `Stored private ${item_type} in Owner Vault (${domain}).`;
+    const memoryFact =
+      cleanedText && cleanedText.toLowerCase() !== titleBase.toLowerCase()
+        ? `${titleBase} — ${cleanedText}`.slice(0, 220)
+        : `${titleBase} (${item_type} stored in Owner Vault)`.slice(0, 220);
 
     return {
       item_type,
       domain,
       target_page: 'vault',
       title: titleBase,
-      summary: input.text?.trim() || `Stored private ${item_type} in Owner Vault (${domain}).`,
+      summary: cleanSummary,
       photo_date: today,
       is_private: true,
       extracted: {
@@ -362,13 +393,11 @@ function heuristicClassify(input: {
                 domain,
                 name: 'Saved Contact',
                 phone: phoneMatch[0],
-                notes: input.text?.trim(),
+                notes: cleanSummary,
               },
             }
           : {}),
-        memories: input.text?.trim()
-          ? [{ domain, category: 'fact', fact: input.text.trim().slice(0, 240) }]
-          : undefined,
+        memories: [{ domain, category: 'fact', fact: memoryFact }],
       },
     };
   }
@@ -547,6 +576,7 @@ function heuristicClassify(input: {
  */
 export async function classifyVaultCapture(input: {
   text?: string;
+  hintTitle?: string;
   fileBytes?: Uint8Array;
   mimeType?: string;
   fileName?: string;
@@ -570,6 +600,7 @@ Routing rules:
 - General scenic property photos -> target_page: "gallery", domain: "general"
 
 Privacy rule: Set is_private to true by default (rural property privacy first), ONLY set is_private to false if the owner explicitly wrote/said "public" or "make public". Quotes, invoices, manuals, maps, and calendar items MUST always be is_private: true.
+Formatting rule: Keep "title" short and clean (under 80 chars). Keep "summary" to 1-2 clean plain-English sentences with NO forwarded email headers, NO URLs, and NO "[image: ...]" tags.
 
 Return strict JSON matching:
 {
@@ -596,6 +627,7 @@ Return strict JSON matching:
 Omit any keys inside extracted that do not apply.`;
 
   const userSummary = [
+    input.hintTitle ? `Title/Subject: "${input.hintTitle}"` : null,
     input.text ? `Owner note/transcript: "${input.text}"` : null,
     input.fileName ? `Filename: ${input.fileName}` : null,
     input.mimeType ? `MIME type: ${input.mimeType}` : null,

@@ -30,6 +30,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const contentType = (request.headers.get('content-type') || '').toLowerCase();
   let text = '';
+  let hintTitle = '';
   let hintDomain = '';
   let file: File | null = null;
 
@@ -42,6 +43,8 @@ export async function POST(request: Request): Promise<Response> {
     }
     const rawText = form.get('text');
     if (typeof rawText === 'string') text = rawText.trim();
+    const rawTitle = form.get('title');
+    if (typeof rawTitle === 'string') hintTitle = rawTitle.trim();
     const rawHint = form.get('hintDomain');
     if (typeof rawHint === 'string') hintDomain = rawHint.trim();
     const rawFile = form.get('file');
@@ -49,13 +52,14 @@ export async function POST(request: Request): Promise<Response> {
       file = rawFile;
     }
   } else if (contentType.includes('application/json')) {
-    let body: { text?: unknown; hintDomain?: unknown };
+    let body: { text?: unknown; title?: unknown; hintDomain?: unknown };
     try {
       body = await request.json();
     } catch {
       return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
     if (typeof body.text === 'string') text = body.text.trim();
+    if (typeof body.title === 'string') hintTitle = body.title.trim();
     if (typeof body.hintDomain === 'string') hintDomain = body.hintDomain.trim();
   } else {
     // Support direct file body uploads (e.g. Apple Shortcuts "Request Body: File")
@@ -111,6 +115,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const { classification, engine } = await classifyVaultCapture({
     text: text || undefined,
+    hintTitle: hintTitle || undefined,
     fileBytes: fileBytes && mimeType && !mimeType.startsWith('audio/') ? fileBytes : undefined,
     mimeType: mimeType ?? undefined,
     fileName: fileName ?? undefined,

@@ -7,7 +7,7 @@ export interface Env {
 }
 
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024; // 20 MB (matches /api/vault/ingest)
-const MIN_INLINE_IMAGE_BYTES = 8 * 1024; // Ignore tiny 1-8 KB email signature logos
+const MIN_INLINE_IMAGE_BYTES = 30 * 1024; // Ignore email signature / header / footer logos
 
 function parseAllowedSenders(raw: string | undefined): Set<string> {
   return new Set(
@@ -18,13 +18,77 @@ function parseAllowedSenders(raw: string | undefined): Set<string> {
   );
 }
 
-function cleanSnippet(text: string | undefined, maxLen = 600): string {
-  if (!text) return '';
-  return text
-    .replace(/\r\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
+function cleanEmailSubject(raw: string | undefined): string {
+  return (raw || 'Forwarded Email')
+    .replace(/^(?:(?:fw|fwd|re):\s*)+/i, '')
+    .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, maxLen);
+    .slice(0, 120);
+}
+
+/**
+ * Strips Gmail/Apple/Outlook forwarded header blocks, [image: ...] placeholders,
+ * tracking URLs, and "View online" boilerplate while extracting a clean sender & date prefix.
+ */
+function summarizeForwardedBody(rawText: string | undefined, subject: string): string {
+  if (!rawText) return '';
+  let text = rawText.replace(/\r\n/g, '\n').replace(/\u202f|\u00a0/g, ' ');
+
+  // Extract original sender & date from forwarded headers before removing them
+  let origFrom = '';
+  let origDate = '';
+  const fromMatch = text.match(/^From:\s*([^<\n]+?)(?:\s*<[^>]+>)?\s*$/im);
+  if (fromMatch?.[1]) {
+    origFrom = fromMatch[1].replace(/["']/g, '').trim();
+  }
+  const dateMatch = text.match(/^Date:\s*(?:[A-Za-z]+,\s*)?(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/im);
+  if (dateMatch?.[1]) {
+    origDate = dateMatch[1].trim();
+  }
+
+  // Remove forwarded header banners and From/Date/Subject/To/Cc header lines
+  text = text
+    .replace(/-{3,}\s*Forwarded message\s*-{3,}/gi, '')
+    .replace(/^Begin forwarded message:\s*$/gim, '')
+    .replace(/^(?:From|Sent|Date|Subject|To|Cc|Reply-To):.*$/gim, '');
+
+  // Remove [image: ...] (even when wrapped across lines) and URLs
+  text = text
+    .replace(/\[image:[\s\S]*?\]/gi, ' ')
+    .replace(/<https?:\/\/[^>\s]+>/gi, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/mailto:\S+/gi, ' ');
+
+  // Remove common marketing email header/footer noise
+  text = text
+    .replace(/Can['’]t view this email\??\s*(?:View online|View in browser)?\.?/gi, ' ')
+    .replace(/View (?:this email )?(?:online|in (?:your )?browser)\.?/gi, ' ')
+    .replace(/\*+/g, '');
+
+  // Collapse whitespace & punctuation artifacts
+  const cleanedLines = text
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 1 && !/^[.\-_|•]+$/.test(line));
+
+  let bodySnippet = cleanedLines.join(' ').replace(/\s+/g, ' ').trim();
+
+  // Avoid duplicating the subject verbatim at the start of the summary
+  if (subject && bodySnippet.toLowerCase().startsWith(subject.toLowerCase())) {
+    bodySnippet = bodySnippet.slice(subject.length).replace(/^[\s\-–—:]+/, '').trim();
+  }
+
+  if (bodySnippet.length > 220) {
+    bodySnippet = bodySnippet.slice(0, 217).replace(/\s+\S*$/, '') + '…';
+  }
+
+  const metaParts = [origFrom ? `From ${origFrom}` : '', origDate].filter(Boolean);
+  const prefix = metaParts.length > 0 ? metaParts.join(' · ') : '';
+
+  if (prefix && bodySnippet) return `${prefix} — ${bodySnippet}`;
+  if (bodySnippet) return bodySnippet;
+  if (prefix) return `${prefix} (forwarded via email)`;
+  return '';
 }
 
 function toArrayBuffer(content: Uint8Array | ArrayBuffer | string): ArrayBuffer {
@@ -70,19 +134,21 @@ const worker: ExportedHandler<Env> = {
     const rawBuffer = await new Response(message.raw).arrayBuffer();
     const parsed = await PostalMime.parse(rawBuffer);
 
-    const subject = (parsed.subject || message.headers.get('subject') || 'Forwarded Email')
-      .replace(/^(?:(?:fw|fwd|re):\s*)+/i, '')
-      .trim();
-    const bodyText = cleanSnippet(parsed.text);
-    const baseNote = [subject, bodyText].filter(Boolean).join('\n\n').slice(0, 1200);
+    const subject = cleanEmailSubject(parsed.subject || message.headers.get('subject') || undefined);
+    const cleanSummary = summarizeForwardedBody(parsed.text, subject);
 
-    // Filter meaningful attachments (PDFs, images, audio, docs; skip tiny inline signature icons)
+    // Filter meaningful attachments (PDFs, real photos, audio, docs; skip tiny inline logos/banners)
     const usableAttachments = (parsed.attachments || []).filter((att) => {
       const buf = toArrayBuffer(att.content);
       if (buf.byteLength === 0 || buf.byteLength > MAX_ATTACHMENT_BYTES) return false;
       const mime = (att.mimeType || '').toLowerCase();
-      if (att.disposition === 'inline' && mime.startsWith('image/') && buf.byteLength < MIN_INLINE_IMAGE_BYTES) {
-        return false;
+      const lowerName = (att.filename || '').toLowerCase();
+      if (mime.startsWith('image/')) {
+        if (att.disposition === 'inline' && buf.byteLength < MIN_INLINE_IMAGE_BYTES) return false;
+        if (att.contentId && buf.byteLength < MIN_INLINE_IMAGE_BYTES) return false;
+        if (/^(?:image\d+|logo|icon|banner|footer|spacer|social)/i.test(lowerName) && buf.byteLength < 60 * 1024) {
+          return false;
+        }
       }
       return true;
     });
@@ -93,11 +159,15 @@ const worker: ExportedHandler<Env> = {
         const filename = att.filename || `${subject.replace(/[^a-z0-9._-]+/gi, '_') || 'attachment'}.bin`;
         const buf = toArrayBuffer(att.content);
 
+        // If multiple attachments, use clean filename for each card; otherwise use the clean email subject
+        const cleanFilenameTitle = filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const itemTitle =
+          usableAttachments.length > 1 && cleanFilenameTitle ? cleanFilenameTitle : subject;
+
         const form = new FormData();
         form.append('file', new Blob([buf], { type: mime }), filename);
-        if (baseNote) {
-          form.append('text', baseNote);
-        }
+        form.append('title', itemTitle);
+        form.append('text', cleanSummary || itemTitle);
 
         const res = await fetch(env.VAULT_INGEST_URL, {
           method: 'POST',
@@ -120,19 +190,22 @@ const worker: ExportedHandler<Env> = {
           throw new Error(`Vault ingest failed (${res.status}) for ${filename}`);
         }
 
-        console.log(JSON.stringify({ event: 'email_vault.uploaded', filename, mime, sender }));
+        console.log(JSON.stringify({ event: 'email_vault.uploaded', filename, itemTitle, mime, sender }));
       }
       return;
     }
 
-    // No attachments — file the email subject & body as a private Vault note
+    // No attachments — file the clean email subject & summary as a private Vault note
     const noteRes = await fetch(env.VAULT_INGEST_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${env.VAULT_INGEST_TOKEN}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text: baseNote || `Forwarded email from ${sender}` }),
+      body: JSON.stringify({
+        title: subject,
+        text: cleanSummary || `Forwarded email: ${subject}`,
+      }),
     });
 
     if (!noteRes.ok) {
