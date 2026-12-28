@@ -36,16 +36,16 @@ const defaultReadings: BoreReading[] = [
   { year: 2025, month: 'Jan', depth: '0.0', note: 'First reading — add yours here' },
 ]
 
-const measurementMethod = `Describe how to take a reading here.
-Example: Lower the rope until wet. Count the dry metres. That is your reading.
-Include any quirks specific to this property.`
+const measurementMethod = `Lower the 17.5 m knotted rope kit down the bore until wet.
+Depth below ground = 17.5 m MINUS wet metres of rope MINUS 1 m (to measure from ground level down).
+Note: When summer depth reaches ~12–13 m, restrict shed timer sessions to 15 minutes (minimum) and add overnight pumping so groundwater can recharge while keeping the elevated tank full.`
 
 const waterConfig = {
   hasBore: true,
   hasTank: true,
   hasRainfall: false,
-  boreContactName: 'Contact name for bore help',
-  boreContactNote: 'Any notes about who to call and what to tell them.',
+  boreContactName: 'Think Water Capes Region (Commonage Road)',
+  boreContactNote: 'Ask for Amanda and the team and mention Rijidij (formerly Beth McDonald) — they have our unique modified Sun Mill bore and gravity-fed reticulation setup on record.',
 }
 
 const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']

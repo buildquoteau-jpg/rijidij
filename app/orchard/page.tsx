@@ -26,9 +26,25 @@ interface OrchardTree {
   note?: string
 }
 
-// 🔧 REPLACE with this property's actual trees
 const trees: OrchardTree[] = [
-  { name: 'Tree name', variety: 'Variety if known', fruitingSeason: 'Month - Month', note: 'Any notes' },
+  { name: 'English Mulberry', variety: 'Row 1', fruitingSeason: 'Dec – Jan', note: 'Heavy early summer crop' },
+  { name: 'Olives', variety: 'Mission & Verdale (Row 1)', fruitingSeason: 'Apr', note: 'Verdale recorded fruiting in April' },
+  { name: 'Figs', variety: 'Row 1 & Brown Fig (Row 2)', fruitingSeason: 'Mar – Apr', note: 'Two varieties across Rows 1 & 2' },
+  { name: 'Pomegranates', variety: 'Row 2 & Row 4', fruitingSeason: 'Apr', note: 'Two trees in the netted orchard' },
+  { name: 'Lemon', variety: 'Eureka (Row 2)', fruitingSeason: 'Apr – Jul', note: 'Long autumn–winter citrus season' },
+  { name: 'Passionfruit', variety: 'Row 3', fruitingSeason: 'Feb – Apr', note: 'Abundant late-summer crop' },
+  { name: 'Mandarins', variety: 'Nules (seedless) & Hickson (Row 3)', fruitingSeason: 'Jul – Aug', note: 'Winter citrus favourites' },
+  { name: 'Lime', variety: 'Tahitian (Row 3)', fruitingSeason: 'Feb – Oct', note: 'Produces across autumn, winter & spring' },
+  { name: 'Grapes', variety: 'Row 4', fruitingSeason: 'Late Summer', note: 'Grown along Row 4' },
+  { name: 'Pears', variety: 'Red Sensation (Row 4) & William Bon Chretien (Row 5)', fruitingSeason: 'Mar – Apr', note: 'Both red and yellow pears' },
+  { name: 'Nashi Pear', variety: 'Row 4', fruitingSeason: 'Mar – Apr', note: 'Crisp autumn harvest' },
+  { name: 'Apple', variety: 'Granny Smith (Row 5)', fruitingSeason: 'Apr – May', note: 'Late autumn harvest' },
+  { name: 'Cherry & Loquat', variety: 'Row 6 (Loquat in pot)', fruitingSeason: 'Spring – Summer', note: 'Row 6 near almonds' },
+  { name: 'Almonds', variety: 'Mission Hard-Shell & Soft-Shell (Row 6)', fruitingSeason: 'Feb – Mar', note: 'Soft-shell Feb; hard-shell Mar (watch netting for rats!)' },
+  { name: 'White Nectarine', variety: 'Sun Snow (Row 7)', fruitingSeason: 'Dec', note: 'Sweet early summer crop' },
+  { name: 'Pecan', variety: 'Row 7', fruitingSeason: 'May – Jun', note: 'Late autumn nut drop' },
+  { name: 'Apricots', variety: 'Blenheim (Row 7) & Storey (Row 8)', fruitingSeason: 'Dec – Jan', note: 'Two complementary varieties' },
+  { name: 'Plums', variety: 'Mariposa Blood-Red & Narrabeen Grafted (Row 8)', fruitingSeason: 'Jan – Feb', note: 'Cross-pollinating trees near chook house' },
 ]
 
 const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']

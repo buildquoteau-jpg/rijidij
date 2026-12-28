@@ -16,34 +16,32 @@ interface TimelineEvent {
   photo_url?: string | null
 }
 
-// 🔧 REPLACE with the real chapters for this property
 const chapters = [
   {
     key: 'before',
     title: 'Before European Settlement',
     fromYear: 'Time immemorial',
     toYear: '1800s',
-    intro: 'Describe the original custodians of this land. What do you know about who was here before?',
+    intro: 'We acknowledge the Wardandi Noongar people, Traditional Custodians of this Southwest boodja, its jarrah and marri bushland, and the underground waters beneath Rijidij.',
   },
   {
     key: 'early',
-    title: 'Early Settlement',
-    fromYear: '1800s',
-    toYear: '1980',
-    intro: 'What is known about early European settlement of this area? Who farmed or lived here?',
+    title: 'The McDonald Years',
+    fromYear: '1984',
+    toYear: '2025',
+    intro: 'Forty-one years of love, owner-building, planting the orchard, registering with Land for Wildlife, and crafting Rijidij by hand — from the 1985 jarrah shed and 1991 house shell to the Cabinay, fern garden, and handmade wood BBQ.',
   },
   {
     key: 'current',
-    title: 'The [Family Name] Years',
-    fromYear: '1984',
+    title: 'The Next Chapter at Rijidij',
+    fromYear: '2026',
     toYear: 'present',
-    intro: 'This is where the current owners write their chapter.',
+    intro: 'Carrying forward the care of the trees, the bore, the bushland, and the stories — adding new memories, harvests, and family BBQs along the way.',
   },
 ]
 
-// 🔧 REPLACE with a personal note to future stewards
-const noteToFuture = `Add a personal note here from the current owners to the next stewards of this land.
-What do they hope for it? What should be cared for? What brings them joy here?`
+const noteToFuture = `Rijidij has been shaped with patience, ingenuity, and deep respect for the bushland and wildlife that share it.
+Keep the block open for the kangaroos, tend the orchard and the bore gently, and enjoy many long evenings around the handmade wood BBQ.`
 
 const stewardshipStatement = `This land existed long before us and will continue long after.
 We are its stewards for a time — caring for its trees, its water, its creatures.
