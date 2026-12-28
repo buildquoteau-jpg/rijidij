@@ -8,21 +8,34 @@ import config from '@/config'
 import theme from '@/theme'
 import { getPageContent, savePageContent, uploadPhotoFile, type HomePageContent } from '@/lib/api'
 import { useSiteConfig, type PageKey } from '@/lib/site-config'
+import { useAuth } from '@/lib/auth'
 
-// 📋 TEMPLATE — tile order stays the same for every customer
+interface TilePreview {
+  imageUrl: string
+  posX?: number
+  posY?: number
+  zoom?: number
+}
+
+// 📋 TEMPLATE — varied bento montage sizes; grid-flow-dense packs cleanly when pages are toggled off
 // 👤 OWNER: Toggle any page on/off right inside the Home Edit Sidebar (✏️)
-const tileOrder: Array<{ key: PageKey; href: string }> = [
-  { key: 'gallery',     href: '/gallery' },
-  { key: 'theLand',     href: '/our-story' },
-  { key: 'ourFamily',   href: '/our-family' },
-  { key: 'orchard',     href: '/orchard' },
-  { key: 'water',       href: '/water' },
-  { key: 'wildlife',    href: '/wildlife' },
-  { key: 'maps',        href: '/maps' },
-  { key: 'calendar',    href: '/calendar' },
-  { key: 'theArea',     href: '/the-area' },
-  { key: 'vault',       href: '/vault' },
-  { key: 'ownerReadme', href: '/owner-readme' },
+const tileOrder: Array<{
+  key: PageKey
+  href: string
+  span: string
+  featured?: boolean
+}> = [
+  { key: 'gallery',     href: '/gallery',      span: 'sm:col-span-2 md:col-span-4 md:row-span-2', featured: true },
+  { key: 'theLand',     href: '/our-story',    span: 'sm:col-span-1 md:col-span-2 md:row-span-2', featured: true },
+  { key: 'orchard',     href: '/orchard',      span: 'sm:col-span-1 md:col-span-3 md:row-span-1' },
+  { key: 'water',       href: '/water',        span: 'sm:col-span-1 md:col-span-3 md:row-span-1' },
+  { key: 'wildlife',    href: '/wildlife',     span: 'sm:col-span-1 md:col-span-2 md:row-span-2', featured: true },
+  { key: 'ourFamily',   href: '/our-family',   span: 'sm:col-span-2 md:col-span-4 md:row-span-1' },
+  { key: 'maps',        href: '/maps',         span: 'sm:col-span-1 md:col-span-2 md:row-span-1' },
+  { key: 'calendar',    href: '/calendar',     span: 'sm:col-span-1 md:col-span-2 md:row-span-1' },
+  { key: 'theArea',     href: '/the-area',     span: 'sm:col-span-1 md:col-span-3 md:row-span-1' },
+  { key: 'vault',       href: '/vault',        span: 'sm:col-span-1 md:col-span-3 md:row-span-1' },
+  { key: 'ownerReadme', href: '/owner-readme', span: 'sm:col-span-2 md:col-span-6 md:row-span-1' },
 ]
 
 // 📋 Converts decimal lat/long to degrees°minutes' N/S/E/W format
@@ -36,6 +49,7 @@ function toDegreesMinutes(decimal: number, isLat: boolean): string {
 
 export default function Home() {
   const { settings, loaded, saveSettings } = useSiteConfig()
+  const { isOwner } = useAuth()
 
   const [heroUrl, setHeroUrl] = useState<string | null>(null)
   const [heroCaption, setHeroCaption] = useState('')
@@ -46,6 +60,7 @@ export default function Home() {
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [previews, setPreviews] = useState<Record<string, TilePreview>>({})
 
   // Editable property title, by-line, coordinates & visible pages
   const [editName, setEditName] = useState(settings.propertyName)
@@ -91,6 +106,19 @@ export default function Home() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/page-previews', { credentials: 'same-origin' })
+      .then((res) => (res.ok ? (res.json() as Promise<{ data?: Record<string, TilePreview> }>) : null))
+      .then((body) => {
+        if (active && body?.data) setPreviews(body.data)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [isOwner])
 
   const uploadHero = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -174,7 +202,7 @@ export default function Home() {
       {/* Location + caption bar */}
       {(settings.location.showCoordinates || heroCaption) && (
         <div className="bg-white border-b border-light">
-          <div className="max-w-3xl mx-auto px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
+          <div className="max-w-4xl mx-auto px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
             {settings.location.showCoordinates ? (
               <p
                 style={{ fontFamily: theme.locationFont }}
@@ -194,21 +222,38 @@ export default function Home() {
         </div>
       )}
 
-      {/* Page tiles */}
-      <section className="max-w-3xl mx-auto px-6 py-10 grid grid-cols-1 md:grid-cols-2 gap-4">
-        {enabledTiles.map((tile) => {
-          const page = config.pages[tile.key]
-          return (
-            <PageTile
-              key={tile.key}
-              title={page.title}
-              description={page.description}
-              emoji={page.emoji}
-              href={tile.href}
-              isPrivate={page.private}
-            />
-          )
-        })}
+      {/* Bento Montage of Selectable Page Tiles */}
+      <section className="max-w-4xl mx-auto px-6 py-10 space-y-4">
+        {isOwner && (
+          <div className="flex items-center justify-between text-xs text-dark/55 px-1">
+            <span>
+              Showing <strong>{enabledTiles.length}</strong> of {tileOrder.length} property sections
+            </span>
+            <span>Tap ✏️ (bottom-right) to choose pages or edit title &amp; coordinates</span>
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 auto-rows-[165px] md:auto-rows-[175px] grid-flow-dense gap-4">
+          {enabledTiles.map((tile) => {
+            const page = config.pages[tile.key]
+            const preview = previews[tile.key]
+            return (
+              <PageTile
+                key={tile.key}
+                title={page.title}
+                description={page.description}
+                emoji={page.emoji}
+                href={tile.href}
+                isPrivate={page.private}
+                imageUrl={preview?.imageUrl}
+                posX={preview?.posX}
+                posY={preview?.posY}
+                zoom={preview?.zoom}
+                className={tile.span}
+                featured={tile.featured}
+              />
+            )
+          })}
+        </div>
       </section>
 
       <footer className="text-center text-sm text-dark opacity-40 py-8 border-t border-light">
