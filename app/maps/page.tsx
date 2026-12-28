@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Nav from '@/components/Nav'
+import PageBanner from '@/components/PageBanner'
 import PrivateGate from '@/components/PrivateGate'
 import EditSidebar from '@/components/EditSidebar'
 import config from '@/config'
@@ -57,13 +58,7 @@ export default function MapsPage() {
     <main className="min-h-screen bg-light">
       <Nav />
 
-      <div className="bg-primary text-white px-6 py-10">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-4xl mb-3">🗺️</div>
-          <h1 className="text-3xl font-bold">Maps</h1>
-          <p className="mt-2 opacity-75">Property maps, irrigation and boundaries</p>
-        </div>
-      </div>
+      <PageBanner pageKey="maps" emoji="🗺️" title="Maps" subtitle="Property maps, irrigation and boundaries" isPrivate />
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-6">
         {maps.length === 0 ? (

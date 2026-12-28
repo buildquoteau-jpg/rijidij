@@ -9,7 +9,7 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
   'image/gif': 'gif',
   'image/avif': 'avif',
 };
-const ALLOWED_PAGES = new Set(['gallery', 'orchard', 'home', 'maps']);
+const ALLOWED_PAGES = new Set(['gallery', 'orchard', 'home', 'maps', 'banner']);
 
 interface PhotoRow {
   id: string;

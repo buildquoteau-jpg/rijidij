@@ -1,7 +1,28 @@
 import { env } from 'cloudflare:workers';
 import { requireOwner } from '@/lib/server/auth';
 
-const ALLOWED_PAGES = new Set(['home', 'our-story', 'our-family', 'orchard', 'water', 'wildlife', 'maps', 'calendar', 'the-area']);
+const ALLOWED_PAGES = new Set([
+  'home',
+  'our-story',
+  'our-family',
+  'orchard',
+  'water',
+  'wildlife',
+  'maps',
+  'calendar',
+  'the-area',
+  'banner-gallery',
+  'banner-our-story',
+  'banner-our-family',
+  'banner-orchard',
+  'banner-water',
+  'banner-wildlife',
+  'banner-maps',
+  'banner-calendar',
+  'banner-the-area',
+  'banner-vault',
+  'banner-owner-readme',
+]);
 
 export async function GET(
   _request: Request,

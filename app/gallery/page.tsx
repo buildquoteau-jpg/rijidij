@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Nav from '@/components/Nav'
+import PageBanner from '@/components/PageBanner'
 import EditSidebar from '@/components/EditSidebar'
 import Loading from '@/components/Loading'
 import config from '@/config'
@@ -62,13 +63,7 @@ export default function GalleryPage() {
     <main className="min-h-screen bg-light">
       <Nav />
 
-      <div className="bg-primary text-white px-6 py-10">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-4xl mb-3">📷</div>
-          <h1 className="text-3xl font-bold">Gallery</h1>
-          <p className="mt-2 opacity-75">Photos of the property through the seasons</p>
-        </div>
-      </div>
+      <PageBanner pageKey="gallery" emoji="📷" title="Gallery" subtitle="Photos of the property through the seasons" />
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-10">
 

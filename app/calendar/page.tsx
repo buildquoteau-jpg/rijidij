@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Nav from '@/components/Nav'
+import PageBanner from '@/components/PageBanner'
 import EditSidebar from '@/components/EditSidebar'
 import PrivateGate from '@/components/PrivateGate'
 import Loading from '@/components/Loading'
@@ -91,13 +92,7 @@ export default function CalendarPage() {
       <main className="min-h-screen bg-light">
         <Nav />
 
-        <div className="bg-primary text-white px-6 py-10">
-          <div className="max-w-3xl mx-auto">
-            <div className="text-4xl mb-3">📅</div>
-            <h1 className="text-3xl font-bold">Calendar</h1>
-            <p className="mt-2 opacity-75">Visitors, reminders and property deadlines</p>
-          </div>
-        </div>
+        <PageBanner pageKey="calendar" emoji="📅" title="Calendar" subtitle="Visitors, reminders and property deadlines" isPrivate />
 
         <div className="max-w-3xl mx-auto px-6 py-10 space-y-4">
           {loading ? (

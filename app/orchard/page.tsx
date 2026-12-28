@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Nav from '@/components/Nav'
+import PageBanner from '@/components/PageBanner'
 import EditSidebar from '@/components/EditSidebar'
 import PageAgentPanel from '@/components/PageAgentPanel'
 import config from '@/config'
@@ -131,13 +132,7 @@ export default function OrchardPage() {
     <main className="min-h-screen bg-light">
       <Nav />
 
-      <div className="bg-primary text-white px-6 py-10">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-4xl mb-3">🍊</div>
-          <h1 className="text-3xl font-bold">Orchard</h1>
-          <p className="mt-2 opacity-75">Trees, photos and harvest records</p>
-        </div>
-      </div>
+      <PageBanner pageKey="orchard" emoji="🍊" title="Orchard" subtitle="Trees, photos and harvest records" />
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-10">
 

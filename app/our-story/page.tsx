@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Nav from '@/components/Nav'
+import PageBanner from '@/components/PageBanner'
 import EditSidebar from '@/components/EditSidebar'
 import PageAgentPanel from '@/components/PageAgentPanel'
 import Loading from '@/components/Loading'
@@ -100,13 +101,7 @@ export default function TheLandPage() {
     <main className="min-h-screen bg-light">
       <Nav />
 
-      <div className="bg-primary text-white px-6 py-10">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-4xl mb-3">🌿</div>
-          <h1 className="text-3xl font-bold">The Land</h1>
-          <p className="mt-2 opacity-75">A record of stewardship</p>
-        </div>
-      </div>
+      <PageBanner pageKey="our-story" emoji="🌿" title="The Land" subtitle="A record of stewardship" />
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-12">
 

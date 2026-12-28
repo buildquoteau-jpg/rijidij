@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Nav from '@/components/Nav'
+import PageBanner from '@/components/PageBanner'
 import PrivateGate from '@/components/PrivateGate'
 import PageAgentPanel from '@/components/PageAgentPanel'
 import Loading from '@/components/Loading'
@@ -284,23 +285,21 @@ export default function OwnerVaultPage() {
       <main className="min-h-screen bg-light">
         <Nav />
 
-        <div className="bg-primary text-white px-6 py-10">
-          <div className="max-w-3xl mx-auto flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <div className="text-4xl mb-3">🗄️</div>
-              <h1 className="text-3xl font-bold">Owner Vault</h1>
-              <p className="mt-2 opacity-75">
-                Private storage for quotes, invoices, manuals, equipment, tradies &amp; learned farm memory
-              </p>
-            </div>
+        <PageBanner
+          pageKey="vault"
+          emoji="🗄️"
+          title="Owner Vault"
+          subtitle="Private storage for quotes, invoices, manuals, equipment, tradies & learned farm memory"
+          isPrivate
+          rightSlot={
             <Link
               href="/owner-readme"
-              className="text-xs bg-white/15 hover:bg-white/25 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition"
             >
-              🔑 Account Handover Notes →
+              🔑 Handover Notes →
             </Link>
-          </div>
-        </div>
+          }
+        />
 
         <div className="max-w-3xl mx-auto px-6 py-8 space-y-8">
           {/* Aussie Property Crew Switcher (Ledger / Chippy / Diesel) */}

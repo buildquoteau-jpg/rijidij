@@ -1,5 +1,6 @@
 'use client'
 import Nav from '@/components/Nav'
+import PageBanner from '@/components/PageBanner'
 import config from '@/config'
 
 // 📋 TEMPLATE — Our Family page
@@ -20,13 +21,7 @@ export default function OurFamilyPage() {
     <main className="min-h-screen bg-light">
       <Nav />
 
-      <div className="bg-primary text-white px-6 py-10">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-4xl mb-3">📖</div>
-          <h1 className="text-3xl font-bold">{family.heading}</h1>
-          <p className="mt-2 opacity-75">The people who call this place home</p>
-        </div>
-      </div>
+      <PageBanner pageKey="our-family" emoji="📖" title={family.heading} subtitle="The people who call this place home" />
 
       <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">
 
