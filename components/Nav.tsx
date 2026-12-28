@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import config from '@/config'
 import theme from '@/theme'
 import { openWalkthroughWizard } from '@/components/WalkthroughWizard'
+import { useSiteConfig, type PageKey } from '@/lib/site-config'
 
 // 📋 TEMPLATE — nav structure stays the same for every customer
 // 🔧 Property name font comes from theme.ts
@@ -26,10 +27,11 @@ const navLinks = [
 export default function Nav() {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
+  const { settings } = useSiteConfig()
   const isHome = pathname === '/'
   const currentPage = navLinks.find(link => link.href === pathname)
   const enabledLinks = navLinks.filter(
-    (link) => config.pages[link.key as keyof typeof config.pages]?.enabled
+    (link) => settings.enabledPages[link.key as PageKey]
   )
   return (
     <>
@@ -37,7 +39,7 @@ export default function Nav() {
         <Link href="/"
           className="text-2xl tracking-wide text-white hover:opacity-80 transition"
           style={{ fontFamily: theme.headingFont }}>
-          {config.propertyName}
+          {settings.propertyName}
         </Link>
         <div className="flex items-center gap-2">
           <button

@@ -4,6 +4,7 @@ import './globals.css'
 import config from '@/config'
 import theme from '@/theme'
 import { AuthProvider } from '@/lib/auth'
+import { SiteConfigProvider } from '@/lib/site-config'
 import QuickVaultCapture from '@/components/QuickVaultCapture'
 import WalkthroughWizard from '@/components/WalkthroughWizard'
 
@@ -41,9 +42,11 @@ export default function RootLayout({
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <AuthProvider>
-          {children}
-          <QuickVaultCapture />
-          <WalkthroughWizard />
+          <SiteConfigProvider>
+            {children}
+            <QuickVaultCapture />
+            <WalkthroughWizard />
+          </SiteConfigProvider>
         </AuthProvider>
       </body>
     </html>

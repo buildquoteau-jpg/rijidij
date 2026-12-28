@@ -7,10 +7,11 @@ import EditSidebar from '@/components/EditSidebar'
 import config from '@/config'
 import theme from '@/theme'
 import { getPageContent, savePageContent, uploadPhotoFile, type HomePageContent } from '@/lib/api'
+import { useSiteConfig, type PageKey } from '@/lib/site-config'
 
 // 📋 TEMPLATE — tile order stays the same for every customer
-// 🔧 Toggle pages on/off in config.ts
-const tileOrder = [
+// 👤 OWNER: Toggle any page on/off right inside the Home Edit Sidebar (✏️)
+const tileOrder: Array<{ key: PageKey; href: string }> = [
   { key: 'gallery',     href: '/gallery' },
   { key: 'theLand',     href: '/our-story' },
   { key: 'ourFamily',   href: '/our-family' },
@@ -34,6 +35,8 @@ function toDegreesMinutes(decimal: number, isLat: boolean): string {
 }
 
 export default function Home() {
+  const { settings, loaded, saveSettings } = useSiteConfig()
+
   const [heroUrl, setHeroUrl] = useState<string | null>(null)
   const [heroCaption, setHeroCaption] = useState('')
   const [editCaption, setEditCaption] = useState('')
@@ -43,12 +46,32 @@ export default function Home() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
-  const enabledTiles = tileOrder.filter(
-    (tile) => config.pages[tile.key as keyof typeof config.pages]?.enabled
-  )
+  // Editable property title, by-line, coordinates & visible pages
+  const [editName, setEditName] = useState(settings.propertyName)
+  const [editTagline, setEditTagline] = useState(settings.tagline)
+  const [editRegion, setEditRegion] = useState(settings.location.region)
+  const [editLat, setEditLat] = useState(String(settings.location.lat))
+  const [editLng, setEditLng] = useState(String(settings.location.lng))
+  const [editShowCoords, setEditShowCoords] = useState(settings.location.showCoordinates)
+  const [editPages, setEditPages] = useState<Record<PageKey, boolean>>(settings.enabledPages)
+  const [syncedFromServer, setSyncedFromServer] = useState(false)
 
-  const latStr = toDegreesMinutes(config.location.lat, true)
-  const lngStr = toDegreesMinutes(config.location.lng, false)
+  // Sync draft form once server settings hydrate
+  if (loaded && !syncedFromServer) {
+    setSyncedFromServer(true)
+    setEditName(settings.propertyName)
+    setEditTagline(settings.tagline)
+    setEditRegion(settings.location.region)
+    setEditLat(String(settings.location.lat))
+    setEditLng(String(settings.location.lng))
+    setEditShowCoords(settings.location.showCoordinates)
+    setEditPages(settings.enabledPages)
+  }
+
+  const enabledTiles = tileOrder.filter((tile) => settings.enabledPages[tile.key])
+
+  const latStr = toDegreesMinutes(settings.location.lat, true)
+  const lngStr = toDegreesMinutes(settings.location.lng, false)
 
   useEffect(() => {
     let active = true
@@ -96,15 +119,36 @@ export default function Home() {
     setUploading(false)
   }
 
+  const togglePage = (key: PageKey) => {
+    setEditPages((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
   const saveAll = async () => {
     setSaving(true)
-    const ok = await savePageContent<HomePageContent>('home', {
-      heroUrl,
-      heroCaption: editCaption,
-      heroPosX: posX,
-      heroPosY: posY,
-    })
-    if (ok) {
+    const parsedLat = Number.parseFloat(editLat)
+    const parsedLng = Number.parseFloat(editLng)
+
+    const [homeOk, settingsOk] = await Promise.all([
+      savePageContent<HomePageContent>('home', {
+        heroUrl,
+        heroCaption: editCaption,
+        heroPosX: posX,
+        heroPosY: posY,
+      }),
+      saveSettings({
+        propertyName: editName.trim() || settings.propertyName,
+        tagline: editTagline.trim(),
+        location: {
+          lat: Number.isFinite(parsedLat) ? parsedLat : settings.location.lat,
+          lng: Number.isFinite(parsedLng) ? parsedLng : settings.location.lng,
+          region: editRegion.trim() || settings.location.region,
+          showCoordinates: editShowCoords,
+        },
+        enabledPages: editPages,
+      }),
+    ])
+
+    if (homeOk && settingsOk) {
       setHeroCaption(editCaption)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
@@ -116,29 +160,39 @@ export default function Home() {
     <main className="min-h-screen bg-light">
       <Nav />
       <Banner
-        propertyName={config.propertyName}
-        tagline={config.tagline}
+        propertyName={settings.propertyName}
+        tagline={settings.tagline}
         imageUrl={heroUrl ?? undefined}
         imagePosition={`${posX}% ${posY}%`}
       />
 
       {/* Location + caption bar */}
-      <div className="bg-white border-b border-light">
-        <div className="max-w-3xl mx-auto px-6 py-3 flex items-center justify-between">
-          <p style={{ fontFamily: theme.locationFont }}
-            className="text-sm font-light tracking-widest text-dark opacity-60">
-            {latStr} &nbsp;&middot;&nbsp; {lngStr}
-          </p>
-          {heroCaption && (
-            <p className="text-xs text-dark opacity-50 italic">{heroCaption}</p>
-          )}
+      {(settings.location.showCoordinates || heroCaption) && (
+        <div className="bg-white border-b border-light">
+          <div className="max-w-3xl mx-auto px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
+            {settings.location.showCoordinates ? (
+              <p
+                style={{ fontFamily: theme.locationFont }}
+                className="text-sm font-light tracking-widest text-dark opacity-60"
+              >
+                {latStr} &nbsp;&middot;&nbsp; {lngStr}
+              </p>
+            ) : (
+              <p className="text-xs tracking-wide text-dark opacity-50">
+                {settings.location.region}
+              </p>
+            )}
+            {heroCaption && (
+              <p className="text-xs text-dark opacity-50 italic">{heroCaption}</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Page tiles */}
       <section className="max-w-3xl mx-auto px-6 py-10 grid grid-cols-1 md:grid-cols-2 gap-4">
         {enabledTiles.map((tile) => {
-          const page = config.pages[tile.key as keyof typeof config.pages]
+          const page = config.pages[tile.key]
           return (
             <PageTile
               key={tile.key}
@@ -153,7 +207,7 @@ export default function Home() {
       </section>
 
       <footer className="text-center text-sm text-dark opacity-40 py-8 border-t border-light">
-        <p>{config.propertyName} · {config.location.region}</p>
+        <p>{settings.propertyName} · {settings.location.region}</p>
         <p className="mt-2 opacity-50 text-xs">
           <a href="/faq" className="underline">FAQ</a>
           {' · '}
@@ -164,11 +218,116 @@ export default function Home() {
         <p className="mt-1 opacity-30 text-xs">Built with Southwest Story · Dunsborough WA</p>
       </footer>
 
-      <EditSidebar pageName="Home">
+      <EditSidebar pageName="Home & Site Settings">
         <div className="space-y-6">
 
+          {/* Property Name & By-line */}
+          <div className="space-y-3 pb-4 border-b border-light">
+            <h3 className="font-semibold text-dark">🏡 Property Title &amp; By-line</h3>
+            <div>
+              <label className="text-xs text-dark opacity-60 block mb-1">Property Name</label>
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="eg. Rijidij or Sunnyside Olives"
+                className="w-full border border-light rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-dark opacity-60 block mb-1">By-line / Tagline</label>
+              <input
+                type="text"
+                value={editTagline}
+                onChange={(e) => setEditTagline(e.target.value)}
+                placeholder="eg. Jarrah bushland, orchard & stories in Southwest WA"
+                className="w-full border border-light rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-dark opacity-60 block mb-1">Region (Footer)</label>
+              <input
+                type="text"
+                value={editRegion}
+                onChange={(e) => setEditRegion(e.target.value)}
+                placeholder="eg. Southwest WA"
+                className="w-full border border-light rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+
+          {/* Coordinates */}
+          <div className="space-y-3 pb-4 border-b border-light">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-dark">📍 Coordinates</h3>
+              <label className="flex items-center gap-1.5 text-xs text-dark/70 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editShowCoords}
+                  onChange={(e) => setEditShowCoords(e.target.checked)}
+                />
+                Show on home
+              </label>
+            </div>
+            <p className="text-[11px] text-dark opacity-50">
+              Decimal degrees (paste straight from Google Maps, eg. -33.6139 and 115.3450)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-dark opacity-60 block mb-1">Latitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  value={editLat}
+                  onChange={(e) => setEditLat(e.target.value)}
+                  className="w-full border border-light rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-dark opacity-60 block mb-1">Longitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  value={editLng}
+                  onChange={(e) => setEditLng(e.target.value)}
+                  className="w-full border border-light rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Show / Hide Pages */}
+          <div className="space-y-2.5 pb-4 border-b border-light">
+            <h3 className="font-semibold text-dark">🗂️ Pages to Show</h3>
+            <p className="text-[11px] text-dark opacity-50">
+              Turn off any section your property doesn&apos;t use (updates Home tiles &amp; Menu).
+            </p>
+            <div className="space-y-1.5">
+              {tileOrder.map((tile) => {
+                const page = config.pages[tile.key]
+                return (
+                  <label
+                    key={tile.key}
+                    className="flex items-center justify-between text-xs text-dark py-1 px-2 rounded-lg hover:bg-light/60 cursor-pointer"
+                  >
+                    <span>
+                      {page.emoji} {page.title}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editPages[tile.key])}
+                      onChange={() => togglePage(tile.key)}
+                      className="accent-primary"
+                    />
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Hero Photo */}
           <div className="space-y-3">
-            <h3 className="font-semibold text-dark">Hero Photo</h3>
+            <h3 className="font-semibold text-dark">🖼️ Hero Photo</h3>
             {heroUrl && (
               <img
                 src={heroUrl}
@@ -190,12 +349,12 @@ export default function Home() {
 
           <div className="space-y-2">
             <h3 className="font-semibold text-dark">Photo Caption</h3>
-            <p className="text-xs text-dark opacity-50">Shown faintly below the coordinates</p>
+            <p className="text-xs text-dark opacity-50">Shown faintly beside the coordinates</p>
             <input
               type="text"
               value={editCaption}
-              onChange={e => setEditCaption(e.target.value)}
-              placeholder="eg. The driveway, January 1991"
+              onChange={(e) => setEditCaption(e.target.value)}
+              placeholder="eg. Our home amongst the trees"
               className="w-full border border-light rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
             />
           </div>
@@ -205,22 +364,34 @@ export default function Home() {
             <p className="text-xs text-dark opacity-50">Adjust which part of the photo shows</p>
             <div>
               <label className="text-xs text-dark opacity-50 block mb-1">Left — Right</label>
-              <input type="range" min={0} max={100} value={posX}
-                onChange={e => setPosX(Number(e.target.value))} className="w-full" />
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={posX}
+                onChange={(e) => setPosX(Number(e.target.value))}
+                className="w-full"
+              />
             </div>
             <div>
               <label className="text-xs text-dark opacity-50 block mb-1">Top — Bottom</label>
-              <input type="range" min={0} max={100} value={posY}
-                onChange={e => setPosY(Number(e.target.value))} className="w-full" />
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={posY}
+                onChange={(e) => setPosY(Number(e.target.value))}
+                className="w-full"
+              />
             </div>
           </div>
 
           <button
-            onClick={saveAll}
+            onClick={() => void saveAll()}
             disabled={saving}
             className="w-full bg-primary text-white rounded-lg py-2.5 text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
           >
-            {saving ? 'Saving...' : saved ? '✅ Saved!' : 'Save Changes'}
+            {saving ? 'Saving...' : saved ? '✅ Saved!' : 'Save All Changes'}
           </button>
 
         </div>
