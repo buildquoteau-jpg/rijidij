@@ -15,6 +15,7 @@ export interface HomePageContent {
   heroCaption?: string;
   heroPosX?: number;
   heroPosY?: number;
+  heroZoom?: number;
 }
 
 async function parseJson<T>(res: Response): Promise<T | null> {

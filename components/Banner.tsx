@@ -7,19 +7,30 @@ import theme from '@/theme'
 interface BannerProps {
   imageUrl?: string
   imagePosition?: string
+  imageZoom?: number
   propertyName: string
   tagline: string
 }
 
-export default function Banner({ imageUrl, imagePosition = '50% 50%', propertyName, tagline }: BannerProps) {
+export default function Banner({
+  imageUrl,
+  imagePosition = '50% 50%',
+  imageZoom = 100,
+  propertyName,
+  tagline,
+}: BannerProps) {
   return (
     <div className="relative w-full h-72 md:h-96 overflow-hidden bg-primary">
       {imageUrl && (
         <img
           src={imageUrl}
           alt={propertyName}
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{ objectPosition: imagePosition }}
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-75"
+          style={{
+            objectPosition: imagePosition,
+            transformOrigin: imagePosition,
+            transform: `scale(${Math.max(100, imageZoom) / 100})`,
+          }}
         />
       )}
       <div className="absolute inset-0 bg-black/40" />

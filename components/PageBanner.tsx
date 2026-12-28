@@ -7,6 +7,7 @@ interface PageBannerData {
   imageUrl?: string | null
   posX?: number
   posY?: number
+  zoom?: number
 }
 
 interface PageBannerProps {
@@ -30,6 +31,7 @@ export default function PageBanner({
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [posX, setPosX] = useState(50)
   const [posY, setPosY] = useState(50)
+  const [zoom, setZoom] = useState(100)
   const [editing, setEditing] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -44,6 +46,7 @@ export default function PageBanner({
       if (data.imageUrl) setImageUrl(data.imageUrl)
       if (typeof data.posX === 'number') setPosX(data.posX)
       if (typeof data.posY === 'number') setPosY(data.posY)
+      if (typeof data.zoom === 'number') setZoom(data.zoom)
     })
     return () => {
       active = false
@@ -66,6 +69,7 @@ export default function PageBanner({
         imageUrl: uploaded.url,
         posX,
         posY,
+        zoom,
       })
       if (ok) {
         setImageUrl(uploaded.url)
@@ -82,6 +86,7 @@ export default function PageBanner({
       imageUrl,
       posX,
       posY,
+      zoom,
     })
     if (ok) {
       setSaved(true)
@@ -96,11 +101,13 @@ export default function PageBanner({
       imageUrl: null,
       posX: 50,
       posY: 50,
+      zoom: 100,
     })
     if (ok) {
       setImageUrl(null)
       setPosX(50)
       setPosY(50)
+      setZoom(100)
       setEditing(false)
     }
     setSaving(false)
@@ -113,8 +120,12 @@ export default function PageBanner({
           <img
             src={imageUrl}
             alt={`${title} banner`}
-            className="absolute inset-0 w-full h-full object-cover"
-            style={{ objectPosition: `${posX}% ${posY}%` }}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-75"
+            style={{
+              objectPosition: `${posX}% ${posY}%`,
+              transformOrigin: `${posX}% ${posY}%`,
+              transform: `scale(${Math.max(100, zoom) / 100})`,
+            }}
           />
           <div className="absolute inset-0 bg-black/45" />
         </>
@@ -150,7 +161,7 @@ export default function PageBanner({
               <div>
                 <p className="text-sm font-semibold text-dark">🖼️ {title} Banner Photo</p>
                 <p className="text-xs text-dark/55">
-                  Upload a photo and drag the sliders to position it live in the banner above.
+                  Upload a photo and drag the Left–Right, Up–Down, and Zoom sliders to frame it live above.
                 </p>
               </div>
               <label className="cursor-pointer bg-primary text-white text-xs font-medium px-3.5 py-2 rounded-lg hover:bg-primary/90 transition">
@@ -166,7 +177,7 @@ export default function PageBanner({
             </div>
 
             {imageUrl && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center pt-1">
                 <div>
                   <label className="text-xs text-dark/60 flex justify-between mb-1">
                     <span>Left — Right</span>
@@ -183,7 +194,7 @@ export default function PageBanner({
                 </div>
                 <div>
                   <label className="text-xs text-dark/60 flex justify-between mb-1">
-                    <span>Top — Bottom</span>
+                    <span>Up — Down</span>
                     <span className="font-mono">{posY}%</span>
                   </label>
                   <input
@@ -192,6 +203,20 @@ export default function PageBanner({
                     max={100}
                     value={posY}
                     onChange={(e) => setPosY(Number(e.target.value))}
+                    className="w-full accent-primary"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-dark/60 flex justify-between mb-1">
+                    <span>Zoom</span>
+                    <span className="font-mono">{zoom}%</span>
+                  </label>
+                  <input
+                    type="range"
+                    min={100}
+                    max={200}
+                    value={zoom}
+                    onChange={(e) => setZoom(Number(e.target.value))}
                     className="w-full accent-primary"
                   />
                 </div>
@@ -206,13 +231,24 @@ export default function PageBanner({
                   disabled={saving}
                   className="bg-primary text-white text-xs font-medium px-4 py-2 rounded-lg hover:bg-primary/90 transition disabled:opacity-50"
                 >
-                  {saving ? 'Saving...' : saved ? '✅ Saved!' : 'Save Position'}
+                  {saving ? 'Saving...' : saved ? '✅ Saved!' : 'Save Position & Zoom'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPosX(50)
+                    setPosY(50)
+                    setZoom(100)
+                  }}
+                  className="text-xs text-dark/60 hover:text-dark px-2 py-1"
+                >
+                  Reset framing
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleRemove()}
                   disabled={saving}
-                  className="text-xs text-red-600 hover:underline px-2 py-1"
+                  className="text-xs text-red-600 hover:underline px-2 py-1 ml-auto"
                 >
                   Remove photo (back to green bar)
                 </button>

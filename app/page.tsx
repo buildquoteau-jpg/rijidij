@@ -42,6 +42,7 @@ export default function Home() {
   const [editCaption, setEditCaption] = useState('')
   const [posX, setPosX] = useState(50)
   const [posY, setPosY] = useState(50)
+  const [zoom, setZoom] = useState(100)
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -84,6 +85,7 @@ export default function Home() {
       }
       if (content.heroPosX !== undefined) setPosX(content.heroPosX)
       if (content.heroPosY !== undefined) setPosY(content.heroPosY)
+      if (content.heroZoom !== undefined) setZoom(content.heroZoom)
     })
     return () => {
       active = false
@@ -110,6 +112,7 @@ export default function Home() {
       heroCaption: editCaption,
       heroPosX: posX,
       heroPosY: posY,
+      heroZoom: zoom,
     })
     if (ok) {
       setHeroUrl(uploaded.url)
@@ -134,6 +137,7 @@ export default function Home() {
         heroCaption: editCaption,
         heroPosX: posX,
         heroPosY: posY,
+        heroZoom: zoom,
       }),
       saveSettings({
         propertyName: editName.trim() || settings.propertyName,
@@ -164,6 +168,7 @@ export default function Home() {
         tagline={settings.tagline}
         imageUrl={heroUrl ?? undefined}
         imagePosition={`${posX}% ${posY}%`}
+        imageZoom={zoom}
       />
 
       {/* Location + caption bar */}
@@ -329,12 +334,18 @@ export default function Home() {
           <div className="space-y-3">
             <h3 className="font-semibold text-dark">🖼️ Hero Photo</h3>
             {heroUrl && (
-              <img
-                src={heroUrl}
-                alt="Current hero"
-                className="w-full h-32 object-cover rounded-lg border border-light"
-                style={{ objectPosition: `${posX}% ${posY}%` }}
-              />
+              <div className="w-full h-32 rounded-lg border border-light overflow-hidden">
+                <img
+                  src={heroUrl}
+                  alt="Current hero"
+                  className="w-full h-full object-cover transition-transform duration-75"
+                  style={{
+                    objectPosition: `${posX}% ${posY}%`,
+                    transformOrigin: `${posX}% ${posY}%`,
+                    transform: `scale(${Math.max(100, zoom) / 100})`,
+                  }}
+                />
+              </div>
             )}
             <label className="text-xs text-dark opacity-50 block">Upload a new photo</label>
             <input
@@ -360,28 +371,61 @@ export default function Home() {
           </div>
 
           <div className="space-y-3">
-            <h3 className="font-semibold text-dark">Photo Position</h3>
-            <p className="text-xs text-dark opacity-50">Adjust which part of the photo shows</p>
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-dark">Photo Position &amp; Zoom</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setPosX(50)
+                  setPosY(50)
+                  setZoom(100)
+                }}
+                className="text-[11px] text-primary underline"
+              >
+                Reset
+              </button>
+            </div>
+            <p className="text-xs text-dark opacity-50">Frame which part of the banner photo shows</p>
             <div>
-              <label className="text-xs text-dark opacity-50 block mb-1">Left — Right</label>
+              <label className="text-xs text-dark opacity-60 flex justify-between mb-1">
+                <span>Left — Right</span>
+                <span className="font-mono">{posX}%</span>
+              </label>
               <input
                 type="range"
                 min={0}
                 max={100}
                 value={posX}
                 onChange={(e) => setPosX(Number(e.target.value))}
-                className="w-full"
+                className="w-full accent-primary"
               />
             </div>
             <div>
-              <label className="text-xs text-dark opacity-50 block mb-1">Top — Bottom</label>
+              <label className="text-xs text-dark opacity-60 flex justify-between mb-1">
+                <span>Up — Down</span>
+                <span className="font-mono">{posY}%</span>
+              </label>
               <input
                 type="range"
                 min={0}
                 max={100}
                 value={posY}
                 onChange={(e) => setPosY(Number(e.target.value))}
-                className="w-full"
+                className="w-full accent-primary"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-dark opacity-60 flex justify-between mb-1">
+                <span>Zoom</span>
+                <span className="font-mono">{zoom}%</span>
+              </label>
+              <input
+                type="range"
+                min={100}
+                max={200}
+                value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))}
+                className="w-full accent-primary"
               />
             </div>
           </div>
