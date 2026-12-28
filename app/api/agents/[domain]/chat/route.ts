@@ -19,7 +19,7 @@ export async function GET(
   }
 
   const storageDomain = domain === 'our-story' ? 'family' : domain;
-  const isVault = domain === 'vault';
+  const isVault = domain === 'vault' || domain === 'building' || domain === 'machinery';
 
   const [messagesRes, memoriesRes, contactsRes, equipmentRes] = await Promise.all([
     env.DB.prepare(

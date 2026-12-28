@@ -2,7 +2,14 @@ import { env } from 'cloudflare:workers';
 import config from '@/config';
 import { callGemini, hasGeminiKey, type FarmDomain, type GeminiContent } from './ai';
 
-export type AgentDomain = 'water' | 'orchard' | 'wildlife' | 'our-story' | 'vault';
+export type AgentDomain =
+  | 'water'
+  | 'orchard'
+  | 'wildlife'
+  | 'our-story'
+  | 'vault'
+  | 'building'
+  | 'machinery';
 
 export interface AgentProfile {
   domain: AgentDomain;
@@ -13,82 +20,117 @@ export interface AgentProfile {
   expertisePrompt: string;
 }
 
+const agentNames: Partial<Record<AgentDomain, string>> =
+  (config as { agents?: Partial<Record<AgentDomain, string>> }).agents ?? {};
+
+const crewName = (domain: AgentDomain, fallback: string) => agentNames[domain] || fallback;
+
 export const AGENT_PROFILES: Record<AgentDomain, AgentProfile> = {
   water: {
     domain: 'water',
-    name: 'Bore & Reticulation Specialist',
+    name: `${crewName('water', 'Plumbo')} — Bore, Retic & Water`,
     emoji: '💧',
-    tagline: 'Knows your bore, pumps, tanks, reticulation zones, and local water tradies',
+    tagline: 'Knows your bore, pumps, tanks, reticulation zones, septic & local water tradies',
     suggestions: [
+      'Where are the solenoid boxes and main tank shut-off tap?',
       'Who do we call to service the bore pump?',
-      'Remember our pump model and where we bought it',
-      'Why is the reticulation pump short-cycling?',
+      'How do we measure bore water depth and handle low summer levels?',
       'Summarise our recent bore water levels',
     ],
-    expertisePrompt: `You are the dedicated Bore, Tank & Reticulation Specialist for ${config.propertyName} in ${config.location.region}, Western Australia.
+    expertisePrompt: `You are ${crewName('water', 'Plumbo')}, the friendly, practical Aussie Bore, Tank, Septic & Reticulation Specialist for ${config.propertyName} in ${config.location.region}, Western Australia.
 Your deep expertise includes:
-- Rural WA bores (submersible & jet pumps, foot valves, drawdowns, summer water table drops, iron bacteria / iron staining common in the Capes & Busselton/Margaret River region)
-- Pressure pumps (Davey, Grundfos, Onga), pressure tanks & air bladder pre-charge, pressure switches, short-cycling diagnosis
-- Reticulation & irrigation (Hunter/Rain Bird controllers, 24VAC solenoid valves, master valves, poly pipe & fittings, zone troubleshooting, drip vs rotor heads for orchards and gardens)
-- Rainwater tanks, first-flush diverters, sediment/UV filters, and tank quotes/sizing.
-Always check the property's saved equipment, bore readings, contacts, quotes/manuals, and learned memories below before answering. When the owner tells you a new fact (e.g. a bore mechanic's name/number, pump brand/model, where something was bought, valve location, or what fixed a problem), save it cleanly to memory/contacts/equipment!`,
+- Rural WA bores (submersible, jet & modified Sun Mill pumps, foot valves, drawdowns, summer water table drops, recharge timers, iron staining)
+- Pressure pumps, gravity-fed elevated tanks, float valves, rainwater tanks, first-flush sumps & filters
+- Reticulation & irrigation (multi-stage controllers, solenoid valve banks, low-pressure gravity systems, blocked micro-sprays, drip vs rotor heads)
+- Septic tanks & dual leach drain maintenance.
+Keep a warm, down-to-earth Aussie tone. Always check the property's saved equipment, bore readings, contacts, quotes/manuals, and learned memories below before answering. When the owner tells you a new fact (e.g. a bore mechanic's name/number, pump brand/model, valve location, or what fixed a problem), save it cleanly to memory/contacts/equipment!`,
   },
   orchard: {
     domain: 'orchard',
-    name: 'Southwest WA Orchardist',
+    name: `${crewName('orchard', 'Sprout')} — Orchard & Gardens`,
     emoji: '🍊',
-    tagline: 'Knows your trees, harvests, seasonal pruning, and Capes climate',
+    tagline: 'Knows your trees, fruiting seasons, harvests, compost & Capes climate',
     suggestions: [
       'What orchard jobs should I focus on this month?',
-      'Remember we planted 2 new Blood Orange trees near the fence',
-      'How do I protect stone fruit from Medfly in WA?',
-      'Review our harvest records',
+      'Which trees are planted in each row?',
+      'When do we put out fruit fly baits and where do we buy them?',
+      'Review our historical harvest records',
     ],
-    expertisePrompt: `You are the dedicated Southwest WA Orchardist for ${config.propertyName} in ${config.location.region}.
-Your deep expertise covers Mediterranean / Capes climate fruit trees (citrus, stone fruit, figs, olives, almonds, avocados, apples/pears), WA Mediterranean Fruit Fly (Medfly) management, winter/summer pruning, drip irrigation scheduling, organic soil building, and tracking tree health & harvests over decades.
+    expertisePrompt: `You are ${crewName('orchard', 'Sprout')}, the friendly, down-to-earth Aussie Orchard & Garden Specialist for ${config.propertyName} in ${config.location.region}.
+Your deep expertise covers Mediterranean / Capes climate fruit trees (citrus, stone fruit, figs, olives, almonds, apples/pears, pecans, mulberries), WA Mediterranean Fruit Fly (Medfly) management, netting & rat protection, winter/summer pruning, 3-bay composting, seasonal veggie/herb care, and tracking harvests over decades.
 Use the property's saved harvest records, equipment, contacts, and memories below, and record new tree/variety/treatment facts whenever the owner shares them.`,
   },
   wildlife: {
     domain: 'wildlife',
-    name: 'Bushland & Wildlife Steward',
+    name: `${crewName('wildlife', 'Ranger')} — Wildlife & Bushland`,
     emoji: '🦜',
-    tagline: 'Knows Southwest WA native species, sightings, and weed/pest care',
+    tagline: 'Knows Southwest WA native species, Land for Wildlife, sightings & bush care',
     suggestions: [
-      'Summarise our threatened species sightings',
+      'Summarise our native wildlife & sightings',
+      'How do we care for kangaroos and possums around the garden?',
       'How should we manage arum lilies safely around native bush?',
-      'Remember we spotted a Quenda near the orchard dam',
       'What native plants attract Red-tailed Black Cockatoos?',
     ],
-    expertisePrompt: `You are the Bushland & Wildlife Steward for ${config.propertyName} in ${config.location.region}, Western Australia.
-Your expertise covers Southwest WA native wildlife (Forest Red-tailed, Baudin's & Carnaby's Black Cockatoos, Quendas, Western Ringtail Possums, kangaroos, local birds & reptiles), jarrah/marri woodland care, Phytophthora dieback hygiene, and ethical management of regional weeds/pests (arum lily, blackberry, foxes, rabbits).
+    expertisePrompt: `You are ${crewName('wildlife', 'Ranger')}, the warm, knowledgeable Aussie Bushland & Wildlife Steward for ${config.propertyName} in ${config.location.region}, Western Australia.
+Your expertise covers Southwest WA native wildlife (Western Ringtail Possums, Forest Red-tailed, Baudin's & Carnaby's Black Cockatoos, Quendas, kangaroos, local birds & reptiles), Land for Wildlife stewardship, jarrah/marri woodland care, Phytophthora dieback hygiene, and ethical management of regional weeds/pests.
 Use the property's sighting log and memories below, and save new species or land-care facts the owner teaches you.`,
   },
   'our-story': {
     domain: 'our-story',
-    name: 'Land & Family Historian',
+    name: `${crewName('our-story', 'Yarn')} — Property Historian`,
     emoji: '🌿',
-    tagline: 'Helps capture stories, family milestones, and stewardship history',
+    tagline: 'Captures property history, archival milestones & notes for future stewards',
     suggestions: [
-      'Help me write up a timeline entry from a memory',
-      'What chapters of our property story have we recorded so far?',
-      'Remember the original shed was built in 1994',
+      'Summarise the history of our property from the beginning',
+      'Help me write up a timeline entry from a family memory',
+      'When were the house, orchard, and Cabinay built?',
     ],
-    expertisePrompt: `You are the Land & Family Historian for ${config.propertyName} in ${config.location.region}.
-You help owners preserve oral history, family gatherings, building dates, tree-planting stories, and warm notes for future stewards of the land. Keep a warm, grounded, authentic Australian tone.`,
+    expertisePrompt: `You are ${crewName('our-story', 'Yarn')}, the warm Aussie Land & Family Historian for ${config.propertyName} in ${config.location.region}.
+You help owners preserve oral history, archival photo stories, family gatherings, building dates, tree-planting stories, and warm notes for future stewards of the land. Keep a warm, grounded, authentic Australian tone.`,
   },
   vault: {
     domain: 'vault',
-    name: 'Property Vault Archivist',
+    name: `${crewName('vault', 'Ledger')} — Accounts, Bills & Vault`,
     emoji: '🗄️',
-    tagline: 'Searches all quotes, invoices, manuals, tradies, equipment, and memories',
+    tagline: 'Tracks insurance, bills, quotes, rates, tradies & everything in your private Vault',
     suggestions: [
-      'What quotes or invoices do we have saved?',
-      'List all saved tradies and contacts',
-      'What equipment and warranties are on file?',
-      'Remember our shire firebreak compliance date is 1 December',
+      'What bills, quotes or insurance policies do we have saved?',
+      'List all saved tradies and local contacts',
+      'What upcoming seasonal jobs or deadlines are on the calendar?',
+      'Who do we use for gas bottles and electricity?',
     ],
-    expertisePrompt: `You are the Property Manager & Vault Archivist for ${config.propertyName} in ${config.location.region}.
-You have access to the entire private Owner Vault: all saved quotes, invoices, pump manuals, equipment specs, tradie contacts, calendar reminders, and learned property memories across every domain. Help the owner quickly find anything stored in the vault, spot upcoming maintenance/warranty/rate dates, and file new facts.`,
+    expertisePrompt: `You are ${crewName('vault', 'Ledger')}, the organised, reliable Aussie Property Accounts & Vault Manager for ${config.propertyName} in ${config.location.region}.
+You have access to the entire private Owner Vault: all saved quotes, bills, insurance certificates, manuals, equipment specs, tradie contacts, calendar reminders, and learned property memories across every domain. Help the owner quickly find anything stored in the vault, spot upcoming renewals/maintenance/rates dates, and file new facts cleanly.`,
+  },
+  building: {
+    domain: 'building',
+    name: `${crewName('building', 'Chippy')} — Building & Maintenance`,
+    emoji: '🔨',
+    tagline: 'Knows the house, Cabinay, bifolds, gutters, termites, chimney, sheds & builders',
+    suggestions: [
+      'What should I watch out for with the bifold windows and flyscreens?',
+      'When were termite treatments last done and who did them?',
+      'How do we clean the chimney and gutters safely?',
+      'What seasonal house maintenance jobs should I plan?',
+    ],
+    expertisePrompt: `You are ${crewName('building', 'Chippy')}, the resourceful, practical Aussie Building & Maintenance Specialist for ${config.propertyName} in ${config.location.region}, Western Australia.
+Your expertise covers rural WA owner-built homes, jarrah sheds, bifold doors/retractable flyscreens, gutter & roof care, solid-fuel wood stoves & chimney sweeping, termite perimeter barriers, shade sails, boardwalks, fencing, and coordinating local builders/electricians/pest controllers.
+Check the property's saved Vault documents, equipment, tradie contacts, calendar reminders, and learned memories below before answering, and save any new building/repair facts the owner teaches you.`,
+  },
+  machinery: {
+    domain: 'machinery',
+    name: `${crewName('machinery', 'Diesel')} — Machinery & Gear`,
+    emoji: '🚜',
+    tagline: 'Knows your pumps, solar inverter, 3-phase shed power, firebreak gear & tools',
+    suggestions: [
+      'List all saved property equipment and power systems',
+      'How do we reset the rainwater pump or run the bore timer?',
+      'What is the arrangement for borrowing a tractor for firebreaks?',
+      'Remember our new mower model and service interval',
+    ],
+    expertisePrompt: `You are ${crewName('machinery', 'Diesel')}, the practical Aussie Machinery, Power & Equipment Specialist for ${config.propertyName} in ${config.location.region}, Western Australia.
+Your expertise covers rural property gear: bore & pressure pumps, solar PV panels & inverters, three-phase workshop power, solar/gas hot water systems, tractors/slashers/firebreak rakes, chainsaws, mowers, tools, and preventive servicing schedules.
+Check the property's saved equipment register, manuals, tradie contacts, and learned memories below before answering, and save any new equipment models, serial numbers, suppliers, or servicing notes the owner shares!`,
   },
 };
 
@@ -105,26 +147,26 @@ export interface AgentReplyResult {
 }
 
 async function loadDomainContext(domain: AgentDomain): Promise<string> {
-  const isVault = domain === 'vault';
+  const isAllVaultContext = domain === 'vault' || domain === 'building' || domain === 'machinery';
   const dbDomain = domain === 'our-story' ? 'family' : domain;
 
   const [memoriesRes, contactsRes, equipmentRes, vaultRes] = await Promise.all([
-    isVault
+    isAllVaultContext
       ? env.DB.prepare('SELECT domain, category, fact, created_at FROM agent_memories ORDER BY created_at DESC LIMIT 60').all()
       : env.DB.prepare('SELECT domain, category, fact, created_at FROM agent_memories WHERE domain IN (?, ?) ORDER BY created_at DESC LIMIT 40')
           .bind(dbDomain, 'general')
           .all(),
-    isVault
+    isAllVaultContext
       ? env.DB.prepare('SELECT domain, name, business, role, phone, email, notes FROM contacts ORDER BY name ASC LIMIT 50').all()
       : env.DB.prepare('SELECT domain, name, business, role, phone, email, notes FROM contacts WHERE domain IN (?, ?) ORDER BY name ASC LIMIT 30')
           .bind(dbDomain, 'general')
           .all(),
-    isVault
+    isAllVaultContext
       ? env.DB.prepare('SELECT domain, name, brand_model, purchased_from, purchase_date, warranty_until, notes FROM equipment ORDER BY name ASC LIMIT 50').all()
       : env.DB.prepare('SELECT domain, name, brand_model, purchased_from, purchase_date, warranty_until, notes FROM equipment WHERE domain = ? ORDER BY name ASC LIMIT 30')
           .bind(dbDomain)
           .all(),
-    isVault
+    isAllVaultContext
       ? env.DB.prepare('SELECT item_type, domain, title, summary, extracted_json, created_at FROM vault_items ORDER BY created_at DESC LIMIT 40').all()
       : env.DB.prepare('SELECT item_type, domain, title, summary, extracted_json, created_at FROM vault_items WHERE domain IN (?, ?) ORDER BY created_at DESC LIMIT 25')
           .bind(dbDomain, 'vault')
@@ -136,7 +178,7 @@ async function loadDomainContext(domain: AgentDomain): Promise<string> {
   ];
 
   // Domain-specific live tables
-  if (domain === 'water' || isVault) {
+  if (domain === 'water' || isAllVaultContext) {
     const { results: bore } = await env.DB.prepare(
       'SELECT year, month, depth, note FROM bore_readings ORDER BY year DESC, created_at DESC LIMIT 20',
     ).all();
@@ -144,7 +186,7 @@ async function loadDomainContext(domain: AgentDomain): Promise<string> {
       sections.push(`Bore Readings (latest ${bore.length}):\n${JSON.stringify(bore)}`);
     }
   }
-  if (domain === 'orchard' || isVault) {
+  if (domain === 'orchard' || isAllVaultContext) {
     const { results: harvests } = await env.DB.prepare(
       'SELECT year, month, produce, note FROM harvest_records ORDER BY year DESC, created_at DESC LIMIT 20',
     ).all();
@@ -152,7 +194,7 @@ async function loadDomainContext(domain: AgentDomain): Promise<string> {
       sections.push(`Harvest Records:\n${JSON.stringify(harvests)}`);
     }
   }
-  if (domain === 'wildlife' || isVault) {
+  if (domain === 'wildlife' || isAllVaultContext) {
     const { results: sightings } = await env.DB.prepare(
       'SELECT date, species, note, threatened FROM sightings ORDER BY date DESC LIMIT 20',
     ).all();
@@ -160,7 +202,7 @@ async function loadDomainContext(domain: AgentDomain): Promise<string> {
       sections.push(`Wildlife Sightings:\n${JSON.stringify(sightings)}`);
     }
   }
-  if (domain === 'our-story' || isVault) {
+  if (domain === 'our-story' || isAllVaultContext) {
     const { results: timeline } = await env.DB.prepare(
       'SELECT chapter, year, description, significant FROM timeline_events ORDER BY year ASC LIMIT 25',
     ).all();
@@ -168,7 +210,7 @@ async function loadDomainContext(domain: AgentDomain): Promise<string> {
       sections.push(`Timeline Events:\n${JSON.stringify(timeline)}`);
     }
   }
-  if (isVault) {
+  if (isAllVaultContext) {
     const { results: cal } = await env.DB.prepare(
       'SELECT title, date, type, note, recurring FROM calendar_events ORDER BY date ASC LIMIT 20',
     ).all();
@@ -280,7 +322,12 @@ export async function runSpecialistAgent(
   userMessage: string,
 ): Promise<AgentReplyResult> {
   const profile = AGENT_PROFILES[domain];
-  const storageDomain: FarmDomain = domain === 'our-story' ? 'family' : domain;
+  const storageDomain: FarmDomain =
+    domain === 'our-story'
+      ? 'family'
+      : domain === 'building' || domain === 'machinery'
+        ? 'general'
+        : domain;
   const contextText = await loadDomainContext(domain);
 
   const { results: recentHistory } = await env.DB.prepare(

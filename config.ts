@@ -1,9 +1,9 @@
 // 🔧 CHANGE PER CUSTOMER — update all values below for each new property
 
 const config = {
-  propertyName: 'Your Property Name',
-  tagline: 'Your property tagline goes here',
-  ownerEmail: 'owner@email.com',
+  propertyName: 'Rijidij',
+  tagline: 'Jarrah bushland, orchard, bore & stories in Southwest WA',
+  ownerEmail: 'meliagrace@gmail.com',
 
   // 🔧 Privacy — noIndex blocks Google and all search engines
   noIndex: true,
@@ -13,6 +13,17 @@ const config = {
     lat: -33.6139,
     lng: 115.3450,
     region: 'Southwest WA',
+  },
+
+  // 🔧 Customise your Property Crew agent names (default: Classic Aussie Property Crew)
+  agents: {
+    water: 'Plumbo',
+    orchard: 'Sprout',
+    wildlife: 'Ranger',
+    'our-story': 'Yarn',
+    vault: 'Ledger',
+    building: 'Chippy',
+    machinery: 'Diesel',
   },
 
   pages: {

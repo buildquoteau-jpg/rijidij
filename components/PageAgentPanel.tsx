@@ -2,7 +2,14 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth'
 
-export type SpecialistDomain = 'water' | 'orchard' | 'wildlife' | 'our-story' | 'vault'
+export type SpecialistDomain =
+  | 'water'
+  | 'orchard'
+  | 'wildlife'
+  | 'our-story'
+  | 'vault'
+  | 'building'
+  | 'machinery'
 
 interface AgentProfile {
   domain: SpecialistDomain

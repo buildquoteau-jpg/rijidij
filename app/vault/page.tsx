@@ -74,6 +74,7 @@ const ITEM_EMOJI: Record<string, string> = {
 export default function OwnerVaultPage() {
   const { isOwner } = useAuth()
   const [tab, setTab] = useState<'vault' | 'equipment' | 'contacts' | 'memory' | 'share' | 'backup'>('vault')
+  const [vaultAgent, setVaultAgent] = useState<'vault' | 'building' | 'machinery'>('vault')
   const [items, setItems] = useState<VaultItem[]>([])
   const [equipment, setEquipment] = useState<EquipmentRecord[]>([])
   const [contacts, setContacts] = useState<ContactRecord[]>([])
@@ -302,8 +303,33 @@ export default function OwnerVaultPage() {
         </div>
 
         <div className="max-w-3xl mx-auto px-6 py-8 space-y-8">
-          {/* Embedded Vault Archivist Specialist */}
-          <PageAgentPanel domain="vault" onDataLearned={() => void loadAll()} />
+          {/* Aussie Property Crew Switcher (Ledger / Chippy / Diesel) */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-dark/50 mr-1">Ask your crew:</span>
+              {(
+                [
+                  { id: 'vault', label: `🗄️ ${config.agents?.vault ?? 'Ledger'} · Bills & Vault` },
+                  { id: 'building', label: `🔨 ${config.agents?.building ?? 'Chippy'} · Building` },
+                  { id: 'machinery', label: `🚜 ${config.agents?.machinery ?? 'Diesel'} · Machinery` },
+                ] as const
+              ).map((crew) => (
+                <button
+                  key={crew.id}
+                  type="button"
+                  onClick={() => setVaultAgent(crew.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                    vaultAgent === crew.id
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'bg-white text-dark/70 border border-light hover:border-primary/40'
+                  }`}
+                >
+                  {crew.label}
+                </button>
+              ))}
+            </div>
+            <PageAgentPanel domain={vaultAgent} onDataLearned={() => void loadAll()} />
+          </div>
 
           {/* Section Tabs */}
           <div className="flex flex-wrap gap-2">
