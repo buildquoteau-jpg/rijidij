@@ -106,7 +106,7 @@ export async function callGemini(params: {
 }): Promise<string | null> {
   if (!hasGeminiKey()) return null;
 
-  const model = (typeof env.GEMINI_MODEL === 'string' && env.GEMINI_MODEL.trim()) || 'gemini-2.5-flash';
+  const model = (typeof env.GEMINI_MODEL === 'string' && env.GEMINI_MODEL.trim()) || 'gemini-3.5-flash-lite';
   const gateway = typeof env.AI_GATEWAY_URL === 'string' ? env.AI_GATEWAY_URL.trim().replace(/\/$/, '') : '';
   const baseUrl = gateway || 'https://generativelanguage.googleapis.com';
   const endpoint = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent`;

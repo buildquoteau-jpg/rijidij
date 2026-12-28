@@ -33,8 +33,8 @@ export default defineConfig({
       AI: bindings.ai(),
       // Optional: Cloudflare AI Gateway base URL for Gemini (e.g. https://gateway.ai.cloudflare.com/v1/<acct>/<gw>/google-ai-studio)
       AI_GATEWAY_URL: bindings.text(""),
-      // Optional: Gemini model override (defaults to gemini-2.5-flash)
-      GEMINI_MODEL: bindings.text("gemini-2.5-flash"),
+      // Optional: Gemini model override (defaults to gemini-3.5-flash-lite)
+      GEMINI_MODEL: bindings.text("gemini-3.5-flash-lite"),
       SESSION_SECRET: bindings.secret(),
       // Tier 2 AI: Gemini API key for specialist farm agents & deep vision OCR on quotes/manuals
       GEMINI_API_KEY: bindings.secret(),
